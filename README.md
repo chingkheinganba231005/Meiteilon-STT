@@ -13,7 +13,8 @@ the systems it is compared with.
 * Done:
   * The test set and the scoring.
   * Two open baselines are measured, or being measured.
-  * The training recipe and its language-model decoder are written, and smoke-tested on a CPU.
+  * The training recipe and its language-model decoder are written, and every step of the notebook has
+    run on a CPU (see "CPU trial" below).
 * Next: one GPU training run with
   [`notebooks/MeiteiLon_STT_Colab.ipynb`](notebooks/MeiteiLon_STT_Colab.ipynb) (Run all on an A100).
 
@@ -97,6 +98,23 @@ Other corpora were checked and set aside:
      words.
    * Perplexity on the test transcripts: word 3-gram 1,611 per word; character 8-gram 4.13 per
      character.
+
+## CPU trial
+
+The whole pipeline was run here on a CPU, at toy scale:
+* the 300M model, 120 steps of 30 s batches, on clips of at most 8 s from one training shard;
+* about 0.8 h of audio seen, against about 860 h in the GPU run;
+* then the decoder tuning, and 59 test clips.
+
+| dev clips (40) | step 0 (new head, untrained) | step 40 | step 80 | step 120 | step 120 + character LM |
+|---|---|---|---|---|---|
+| WER | 101.5 % | 80.2 % | 69.2 % | 65.2 % | 46.6 % |
+| CER | 57.7 % | 26.4 % | 21.7 % | 20.8 % | 14.9 % |
+
+* On the 59 test clips the character language model took this toy model from 58.7 % to 37.4 % WER.
+* Training memory on the CPU was steady at 7.5 to 7.8 GB once the encoder unfroze.
+* These numbers only show that every step works and that the model learns. The GPU run trains a model
+  three times larger on a thousand times more audio.
 
 ## Usage
 

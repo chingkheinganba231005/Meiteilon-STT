@@ -27,9 +27,9 @@ from .lm import NGram
 from .metrics import score
 
 LMS = {"word3": ("word", 3, 1), "char8": ("char", 8, 2)}     # name: (unit, order, min_count)
-ALPHAS = (0.2, 0.35, 0.5, 0.7, 1.0)
+ALPHAS = (0.2, 0.35, 0.5, 0.7, 1.0, 1.4)
 BETAS = (0.0, 1.0, 2.0, 3.0)
-CHAR_BETAS = (0.0, 0.25, 0.5, 1.0)
+CHAR_BETAS = (0.0, 0.5, 1.0, 1.5, 2.0)
 
 
 def cache_log_probs(asr, items: list[dict], path: Path) -> list[np.ndarray]:
@@ -79,6 +79,8 @@ def main() -> None:
     ap.add_argument("--lms", nargs="*", default=list(LMS))
     ap.add_argument("--workers", type=int, default=os.cpu_count())
     ap.add_argument("--margin", type=float, default=0.002, help="dev WER gain needed to prefer the LM decoder")
+    ap.add_argument("--max_test", type=int, default=0, help="only the first N test clips (for a trial)")
+    ap.add_argument("--alphas", type=float, nargs="*", default=None)
     args = ap.parse_args()
 
     from .recognize import Recognizer
@@ -103,7 +105,7 @@ def main() -> None:
     best = {"lm": None, "wer": report["greedy"]["wer"]}
     for name in args.lms:
         betas = CHAR_BETAS if LMS[name][0] == "char" else BETAS
-        for a in ALPHAS:
+        for a in args.alphas or ALPHAS:
             for b in betas:
                 hyps = decode_all(dev_lp, str(out / f"lm_{name}.pkl.gz"), a, b, args.beam, args.workers)
                 r = wer(dev, hyps)
@@ -119,6 +121,8 @@ def main() -> None:
 
     if args.test_pack:
         test = load_items(args.test_pack)
+        if args.max_test:
+            test = test[:args.max_test]
         test_lp = cache_log_probs(asr, test, out / "test_logprobs.npz")
         outs = {"greedy": [greedy(lp) for lp in test_lp]}
         if best["lm"] is not None:
