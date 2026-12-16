@@ -1,0 +1,29 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "meiteilon-stt"
+version = "0.1.0"
+description = "MeiteiLon STT: speech recognition for Manipuri written in Meitei Mayek"
+readme = "README.md"
+requires-python = ">=3.10"
+license = { text = "MIT" }
+dependencies = [
+  "numpy",
+  "scipy",
+  "soundfile",
+  "pyarrow",
+  "huggingface_hub",
+  "rapidfuzz",
+]
+
+[project.optional-dependencies]
+baselines = ["onnx-asr[cpu]", "onnxruntime"]
+test = ["pytest"]
+
+[tool.setuptools.packages.find]
+include = ["meiteilon_stt*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

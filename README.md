@@ -1,0 +1,138 @@
+# MeiteiLon STT
+
+Speech recognition for Manipuri, written in Meitei Mayek (ꯃꯩꯇꯩ ꯃꯌꯦꯛ).
+
+This is the second step of the MeiteiLon roadmap, after
+[MeiteiLon TTS](https://github.com/chingkheinganba231005/Manipuri-TTS): speech synthesis, speech
+recognition, a Manipuri language model, and then a Manipuri voice assistant built from the three.
+
+The aim is the most accurate Manipuri recognizer there is, measured openly on the same test set as
+the systems it is compared with.
+
+**Status.**
+* Done:
+  * The test set and the scoring.
+  * Two open baselines are measured, or being measured.
+  * The training recipe and its language-model decoder are written, and smoke-tested on a CPU.
+* Next: one GPU training run (a Colab notebook, like the TTS one).
+
+## Test set and scoring
+
+**Test set.** IndicVoices Manipuri `valid` split (AI4Bharat, CC-BY-4.0):
+* 2,732 clips, 5.32 h and 293 speakers.
+* 2,725 clips hold words; the other 7 are tags only.
+* Scenarios: conversation 1,201 clips (1.44 h), extempore 1,405 (3.61 h), read 126 (0.27 h).
+* IndicVoices has no public test split, so this is what others report on too.
+* Every one of the 293 speakers also has clips in the training split, as in all published IndicVoices
+  results. Only 48 of the 2,732 transcripts occur in the training text.
+
+**Scoring** (`meiteilon_stt/text.py`, `meiteilon_stt/metrics.py`):
+* Unicode NFC.
+* Annotation tags (`<unintelligible>`, `<noise>`, `[...]`) are removed: they are not words.
+* Punctuation is removed: ꯫, dandas, ASCII and general punctuation.
+* White space is collapsed.
+* WER and CER are pooled over the set: total edits over total reference length.
+* CER counts spaces. *CER-nospace* ignores word-boundary disagreements (ꯑꯗꯨꯒꯨꯝꯕ / ꯑꯗꯨ ꯒꯨꯝꯕ), which
+  are spelling choices, not recognition errors.
+* A *folded* score also merges the two spellings of the final I (ꯢ / ꯏ). It is reported beside the
+  strict score; in this test set the two are equal.
+
+## Results so far
+
+Word and character error rates in %, greedy decoding, on the 2,725 test clips:
+
+| system | WER | CER | CER-nospace | conversation WER | extempore WER | read WER |
+|---|---|---|---|---|---|---|
+| AI4Bharat IndicConformer, Manipuri (2024, hybrid CTC/RNNT large, ONNX export, CTC head) | 26.6 | 7.7 | 8.0 | 40.3 | 20.6 | 22.3 |
+| AI4Bharat IndicConformer 600M multilingual, Manipuri head (int8 sherpa-onnx export) | running | | | | | |
+| **MeiteiLon STT** | GPU run next | | | | | |
+
+**Published numbers for the same split**, from their authors, not reproduced here, and their scoring
+may differ from ours:
+* IndicConformer 600M: 18.7 WER and 5.9 CER (Sthanika benchmark, September 2026).
+* SraVaani 1.0: 21.7 WER and 7.1 CER (Sthanika benchmark).
+* IndicConformer Manipuri, int8: 31.2 WER; Shruti Manipuri: 36.0 WER (the Udgam Labs model card).
+
+**Meta's Omnilingual ASR** lists Manipuri among its 1,600+ languages, but its alphabet has no Meitei
+Mayek. Run as released, it writes what it hears in Latin or Bengali letters, so it cannot be scored
+here. For example, it writes ꯄꯥꯎꯃꯤꯁꯤꯡ ꯉꯥꯛꯅꯕ ꯀꯃꯤꯇꯤꯒꯤ ꯃꯇꯨꯡ ꯏꯟꯅ as "paumi sing ngak naba komite gi
+matung inna". It does hear Manipuri well, which is why it is the starting point below.
+
+## Training data
+
+| corpus | what | used for |
+|---|---|---|
+| IndicVoices Manipuri `train` | 224,274 clips, 432.1 h, 1,134 speakers; natural speech: extempore 295.5 h, conversation 92.1 h, read 44.6 h; transcripts in Meitei Mayek (2.5 M words, 225,605 distinct) | acoustic model, language model |
+| MWirelabs Meitei monolingual corpus | 1.77 M sentences in Bengali script, converted to Meitei Mayek with MeiteiLon TTS's `scripts/beng2mtei.py` | language model (if it helps on dev) |
+
+Other corpora were checked and set aside:
+* IndicTTS Manipuri: two studio voices, Bengali-script transcripts.
+* IndicVoices-R: a restored copy of IndicVoices clips, so it would duplicate the training data.
+* FLEURS: it has no Manipuri.
+
+## The recipe
+
+1. **Encoder:** Meta's Omnilingual ASR CTC 1B (v2, Apache-2.0).
+   * It was pre-trained on 4.3 M hours in 1,600+ languages and fine-tuned for recognition in all of
+     them, Manipuri included.
+   * Its paper recommends starting language-specific fine-tuning from these CTC models.
+2. **A Meitei Mayek output layer:** 57 symbols (CTC blank, space, the Meitei Mayek letters, signs
+   and digits).
+   * Each new row starts from the row of the letter the model already writes for that sound: ꯀ from
+     ক, ꯃ from ম, and so on.
+   * So the model writes Meitei Mayek from the first step. Untrained, it already writes ꯑꯁꯤꯒꯤ and
+     ꯏꯃꯔꯖꯦꯅ꯭ꯁ (emergency) for ꯑꯁꯤꯒꯤ and ꯏꯃꯔꯖꯦꯟꯁꯤ.
+3. **Fine-tuning** on the 432 h of IndicVoices:
+   * Speed perturbation (0.9x, 1.0x, 1.1x), gain changes, and SpecAugment-style time masking.
+   * A tri-stage learning rate. The head trains alone for the first 300 steps.
+   * bf16 on an A100.
+   * The best checkpoint is chosen on dev clips held out of the training split (0.3 %, chosen by a hash
+     of the clip id).
+4. **Language model**, chosen on dev, never on the test set:
+   * A word 3-gram or a character 8-gram, interpolated modified Kneser-Ney (`meiteilon_stt/lm.py`,
+     pure Python), in a CTC prefix beam search (`meiteilon_stt/decode.py`).
+   * The weights are tuned on dev, and the LM is kept only if it beats greedy decoding there.
+   * On the training transcripts, 6.3 % of the test words are unseen; a character model has no unseen
+     words.
+   * Perplexity on the test transcripts: word 3-gram 1,611 per word; character 8-gram 4.13 per
+     character.
+
+## Usage
+
+```bash
+pip install -e ".[baselines,test]"     # Python 3.10+; training also needs torch and transformers>=5.27
+
+# transcribe the test set with a baseline, then score
+python -m meiteilon_stt.transcribe --system indicconformer --split valid --out results/ic.jsonl
+python -m meiteilon_stt.evaluate results/ic.jsonl --json results/ic_scores.json
+
+# pack the corpora, train, then choose the decoder and transcribe the test set
+python -m meiteilon_stt.data.pack --split train --out packs/iv_train
+python -m meiteilon_stt.data.pack --split valid --out packs/iv_valid --keep_all
+python -m meiteilon_stt.train --packs packs/iv_train --out runs/r1
+python -m meiteilon_stt.tune --checkpoint runs/r1/best.pt --packs packs/iv_train --test_pack packs/iv_valid --out runs/r1/decode
+python -m meiteilon_stt.evaluate runs/r1/decode/test_greedy.jsonl runs/r1/decode/test_lm.jsonl
+```
+
+IndicVoices is gated on Hugging Face. Accept its terms once with the account of your token.
+
+## Layout
+
+| path | what |
+|---|---|
+| `meiteilon_stt/text.py`, `metrics.py`, `evaluate.py` | normalization, WER and CER, the scoring command |
+| `meiteilon_stt/data/indicvoices.py`, `data/pack.py`, `data/dataset.py` | IndicVoices download and reading; packing into one audio file and an index; batches and augmentation |
+| `meiteilon_stt/vocab.py`, `model.py`, `train.py` | the output alphabet; the encoder with its Meitei Mayek head; fine-tuning |
+| `meiteilon_stt/lm.py`, `decode.py`, `tune.py`, `recognize.py` | n-gram LM; greedy and beam decoding; choosing the decoder on dev; inference |
+| `meiteilon_stt/transcribe.py`, `baselines/` | transcribe a test set with any system; the IndicConformer baselines |
+| `tests/` | `pytest` |
+
+## Licences and credits
+
+* **IndicVoices** (AI4Bharat, CC-BY-4.0): training and test data. Credit AI4Bharat and the
+  IndicVoices paper wherever a model trained on it is shared.
+* **Omnilingual ASR** (Meta, Apache-2.0): the pre-trained encoder.
+* **Baselines:**
+  * AI4Bharat IndicConformer (MIT): the OpenVoiceOS ONNX export.
+  * AI4Bharat IndicConformer 600M (MIT): the Docglasses-AI sherpa-onnx export.
+* **MWirelabs Meitei monolingual corpus** (CC BY-SA 4.0): language-model text, if used.

@@ -1,0 +1,10 @@
+__pycache__/
+*.pyc
+*.egg-info/
+.pytest_cache/
+# downloaded corpora and model caches
+/data/
+*.parquet
+*.onnx
+*.onnx_data
+results/*.jsonl
