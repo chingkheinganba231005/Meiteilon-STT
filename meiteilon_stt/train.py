@@ -188,13 +188,15 @@ def main() -> None:
                 el = time.time() - t0
                 rec = {"step": step, "epoch": state["epoch"], "loss": loss_sum / max(loss_n, 1), "lr_factor": round(f, 4),
                        "audio_s_per_s": round(seen_audio / el, 1), "s_per_step": round(el / 50 if step > 1 else el, 2),
-                       "eta_h": round((total - step) * el / max(1, 50 if step > 1 else 1) / 3600, 2), "oom_splits": stats["splits"]}
+                       "eta_h": round((total - step) * el / max(1, 50 if step > 1 else 1) / 3600, 2), "oom_splits": stats["splits"],
+                       "ram_gb": _rss_gb(), **({"gpu_gb": round(torch.cuda.max_memory_allocated() / 2**30, 1)} if device.type == "cuda" else {})}
                 print(json.dumps(rec), flush=True)
                 log.write(json.dumps(rec) + "\n")
                 log.flush()
                 t0, seen_audio, loss_sum, loss_n = time.time(), 0.0, 0.0, 0
             if step % args.eval_every == 0 or step == total:
-                d = evaluate(model, dev, device)
+                opt.zero_grad(set_to_none=True)          # free the gradients' memory while scoring
+                d = evaluate(model, dev, device, max_seconds=args.max_seconds)
                 better = state["best_wer"] is None or d["wer"] < state["best_wer"]
                 if better:
                     state["best_wer"], state["best_step"] = d["wer"], step
@@ -213,8 +215,14 @@ def main() -> None:
             state["epoch"] += 1
             state["pos"] = 0
     checkpoint()
-    save(model, out / "final.pt", meta={"step": state["step"], "base": args.base}, half=True)
     print(json.dumps({"done": state}), flush=True)
+
+
+def _rss_gb() -> float | None:
+    try:
+        return round(int(open("/proc/self/statm").read().split()[1]) * os.sysconf("SC_PAGE_SIZE") / 2**30, 1)
+    except OSError:
+        return None
 
 
 class _WorkerCollate:

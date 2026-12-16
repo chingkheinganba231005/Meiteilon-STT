@@ -14,7 +14,8 @@ the systems it is compared with.
   * The test set and the scoring.
   * Two open baselines are measured, or being measured.
   * The training recipe and its language-model decoder are written, and smoke-tested on a CPU.
-* Next: one GPU training run (a Colab notebook, like the TTS one).
+* Next: one GPU training run with
+  [`notebooks/MeiteiLon_STT_Colab.ipynb`](notebooks/MeiteiLon_STT_Colab.ipynb) (Run all on an A100).
 
 ## Test set and scoring
 
@@ -63,7 +64,7 @@ matung inna". It does hear Manipuri well, which is why it is the starting point 
 | corpus | what | used for |
 |---|---|---|
 | IndicVoices Manipuri `train` | 224,274 clips, 432.1 h, 1,134 speakers; natural speech: extempore 295.5 h, conversation 92.1 h, read 44.6 h; transcripts in Meitei Mayek (2.5 M words, 225,605 distinct) | acoustic model, language model |
-| MWirelabs Meitei monolingual corpus | 1.77 M sentences in Bengali script, converted to Meitei Mayek with MeiteiLon TTS's `scripts/beng2mtei.py` | language model (if it helps on dev) |
+| MWirelabs Meitei monolingual corpus | 1.77 M sentences in Bengali script; converted to Meitei Mayek with MeiteiLon TTS's `scripts/beng2mtei.py` and filtered: 1.22 M sentences, 22.1 M words | not yet: it lowers the share of unseen test words only from 6.3 % to 5.3 % (alone it leaves 19.5 % unseen: written news, not speech). To be tried as a second language model once the acoustic model is trained |
 
 Other corpora were checked and set aside:
 * IndicTTS Manipuri: two studio voices, Bengali-script transcripts.
@@ -135,4 +136,4 @@ IndicVoices is gated on Hugging Face. Accept its terms once with the account of 
 * **Baselines:**
   * AI4Bharat IndicConformer (MIT): the OpenVoiceOS ONNX export.
   * AI4Bharat IndicConformer 600M (MIT): the Docglasses-AI sherpa-onnx export.
-* **MWirelabs Meitei monolingual corpus** (CC BY-SA 4.0): language-model text, if used.
+* **MWirelabs Meitei monolingual corpus** (CC BY-SA 4.0): measured as language-model text; not used yet.
