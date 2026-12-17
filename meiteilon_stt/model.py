@@ -115,6 +115,9 @@ def save_pretrained(model, folder: str | Path, meta: dict | None = None) -> None
     folder = Path(folder)
     folder.mkdir(parents=True, exist_ok=True)
     half = {k: v.to(torch.float16) if v.is_floating_point() else v for k, v in model.state_dict().items()}
+    bad = [k for k, v in half.items() if v.is_floating_point() and not torch.isfinite(v).all()]
+    if bad:
+        raise ValueError(f"float16 cannot hold these weights ({bad[:3]}...)")
     model.save_pretrained(folder, state_dict=half, safe_serialization=True)
     (folder / INFO).write_text(json.dumps({"tokens": TOKENS, **(meta or {})}, ensure_ascii=False, indent=1),
                                encoding="utf-8")
