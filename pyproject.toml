@@ -25,5 +25,8 @@ test = ["pytest"]
 [tool.setuptools.packages.find]
 include = ["meiteilon_stt*"]
 
+[tool.setuptools.package-data]
+"meiteilon_stt.data" = ["*.txt"]
+
 [tool.pytest.ini_options]
 testpaths = ["tests"]

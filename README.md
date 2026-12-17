@@ -12,7 +12,9 @@ the systems it is compared with.
 **Status.**
 * Done:
   * The test set and the scoring.
-  * Two open baselines are measured.
+  * Two tests of voices the recognizer never heard: 60 test speakers kept out of training, and the
+    Rasa studio recordings (below).
+  * Three open baselines are measured. The strongest, AI4Bharat's IndicConformer 600M, scores 19.7 WER.
   * The training recipe and its language-model decoder are written, and every step of the notebook has
     run on a CPU (see "CPU trial" below).
 * Next: one GPU training run with
@@ -28,6 +30,9 @@ the systems it is compared with.
 * IndicVoices has no public test split, so this is what others report on too.
 * Every one of the 293 speakers also has clips in the training split, as in all published IndicVoices
   results. Only 48 of the 2,732 transcripts occur in the training text.
+* So a score on it says how well a recognizer knows these people's voices, not how well it hears a
+  stranger. MeiteiLon STT therefore keeps 60 of the 293 speakers out of training ("Voices never heard
+  in training", below).
 
 **Scoring** (`meiteilon_stt/text.py`, `meiteilon_stt/metrics.py`):
 * Unicode NFC.
@@ -48,12 +53,16 @@ Word and character error rates in %, greedy decoding, on the 2,725 test clips:
 |---|---|---|---|---|---|---|
 | AI4Bharat IndicConformer, Manipuri (2024, hybrid CTC/RNNT large, ONNX export, CTC head) | 26.6 | 7.7 | 8.0 | 40.3 | 20.6 | 22.3 |
 | AI4Bharat IndicConformer 600M multilingual, Manipuri head (third-party int8 sherpa-onnx export) | 29.3 | 11.4 | 11.9 | 52.6 | 19.3 | 17.3 |
+| AI4Bharat IndicConformer 600M multilingual, official release, CTC decoder | 20.0 | **5.8** | **6.1** | **30.3** | 15.5 | 15.0 |
+| AI4Bharat IndicConformer 600M multilingual, official release, RNN-T decoder | **19.7** | 6.2 | 6.4 | 31.0 | **14.8** | **14.7** |
 | **MeiteiLon STT** | GPU run next | | | | | |
 
-The 600M export is the better of the two on extempore and read speech. It fails on conversation:
-those clips are short (median 2.3 s, against 7 to 8 s elsewhere), and the errors are mostly dropped
-characters. That points to the export, not to the model, whose published score is far better (below).
-So the bar to beat is the published 600M figure.
+* The official 600M release (`baselines/indicconformer600m_official.py`, run as the authors' own code
+  runs it) is the strongest: 19.7 WER with its RNN-T decoder, close to its published 18.7. **This is the
+  bar to beat.**
+* The third-party int8 export of the same model loses 9 points, nearly all on conversation (52.6
+  against 30.3). Conversation clips are short (median 2.3 s, against 7 to 8 s elsewhere), and the
+  export's errors there are mostly dropped characters.
 
 **Published numbers for the same split**, from their authors, not reproduced here, and their scoring
 may differ from ours:
@@ -66,11 +75,39 @@ Mayek. Run as released, it writes what it hears in Latin or Bengali letters, so 
 here. For example, it writes ꯄꯥꯎꯃꯤꯁꯤꯡ ꯉꯥꯛꯅꯕ ꯀꯃꯤꯇꯤꯒꯤ ꯃꯇꯨꯡ ꯏꯟꯅ as "paumi sing ngak naba komite gi
 matung inna". It does hear Manipuri well, which is why it is the starting point below.
 
+### Voices never heard in training
+
+A recognizer is only useful if it hears people it was never trained on. The test split cannot show
+that by itself, because all of its speakers are also in the training split. So two tests are added.
+
+**1. 60 test speakers kept out of training** (`meiteilon_stt/data/heldout_speakers.txt`, chosen by
+`meiteilon_stt/data/holdout.py`):
+* They were drawn in a fixed pseudo-random order, with women and men in the test split's proportion.
+* They have 660 of the 2,732 test clips (1.29 h) and 24.0 h of training clips (5.6 % of 432 h).
+* Their training clips are left out of everything MeiteiLon STT learns from: the acoustic model and
+  the language models.
+* `evaluate` scores the "unseen" and "seen" speakers separately, within each scenario. The unseen
+  speakers' clips lean towards extempore speech (79 % of their audio, against 68 % overall).
+
+WER in %, seen / unseen speakers:
+
+| system | conversation | extempore | read | all |
+|---|---|---|---|---|
+| AI4Bharat IndicConformer, Manipuri | 40.3 / 40.1 | 20.3 / 21.1 | 23.3 / 20.0 | 27.2 / 24.6 |
+| AI4Bharat IndicConformer 600M, official, RNN-T | 30.8 / 32.2 | 14.7 / 15.1 | 14.8 / 14.2 | 20.2 / 18.2 |
+| **MeiteiLon STT** | GPU run next | | | |
+
+* The other systems were trained on IndicVoices, so to them all 293 speakers are familiar. Their two
+  numbers show only how hard the two groups are: about equally hard, within 2 points in each scenario.
+  (The read group is small: 30 clips, 400 words.)
+* For MeiteiLon STT the gap between the two numbers is the cost of a voice it never heard.
+
 ## Training data
 
 | corpus | what | used for |
 |---|---|---|
-| IndicVoices Manipuri `train` | 224,274 clips, 432.1 h, 1,134 speakers; natural speech: extempore 295.5 h, conversation 92.1 h, read 44.6 h; transcripts in Meitei Mayek (2.5 M words, 225,605 distinct) | acoustic model, language model |
+| IndicVoices Manipuri `train` | 224,274 clips, 432.1 h, 1,134 speakers; natural speech: extempore 295.5 h, conversation 92.1 h, read 44.6 h; transcripts in Meitei Mayek (2.5 M words, 225,605 distinct) | acoustic model, language model; without the 60 held-out speakers (24.0 h), so 408 h |
+| Rasa Manipuri `test` (AI4Bharat) | 2,611 clips, 5.14 h, two studio voice artists not in IndicVoices, 15 reading styles (news, Wikipedia, conversation, names, six emotions, ...) | test only |
 | MWirelabs Meitei monolingual corpus | 1.77 M sentences in Bengali script; converted to Meitei Mayek with MeiteiLon TTS's `scripts/beng2mtei.py` and filtered: 1.22 M sentences, 22.1 M words | not yet: it lowers the share of unseen test words only from 6.3 % to 5.3 % (alone it leaves 19.5 % unseen: written news, not speech). To be tried as a second language model once the acoustic model is trained |
 
 Other corpora were checked and set aside:
@@ -90,7 +127,7 @@ Other corpora were checked and set aside:
      ক, ꯃ from ম, and so on.
    * So the model writes Meitei Mayek from the first step. Untrained, it already writes ꯑꯁꯤꯒꯤ and
      ꯏꯃꯔꯖꯦꯅ꯭ꯁ (emergency) for ꯑꯁꯤꯒꯤ and ꯏꯃꯔꯖꯦꯟꯁꯤ.
-3. **Fine-tuning** on the 432 h of IndicVoices:
+3. **Fine-tuning** on the 408 h of IndicVoices left once the held-out speakers are out:
    * Speed perturbation (0.9x, 1.0x, 1.1x), gain changes, and SpecAugment-style time masking.
    * A tri-stage learning rate. The head trains alone for the first 300 steps.
    * bf16. On an A100 the 1B model, with up to 320 s of audio per batch. The 1B model does not fit a
@@ -130,26 +167,29 @@ The whole pipeline was run here on a CPU, at toy scale:
 ```bash
 pip install -e ".[baselines,test]"     # Python 3.10+; training also needs torch and transformers>=5.27
 
-# transcribe the test set with a baseline, then score
-python -m meiteilon_stt.transcribe --system indicconformer --split valid --out results/ic.jsonl
-python -m meiteilon_stt.evaluate results/ic.jsonl --json results/ic_scores.json
+# transcribe a test set with a baseline, then score (seen and unseen speakers are scored apart)
+python -m meiteilon_stt.transcribe --system indicconformer600m_official --split valid --out results/ic600.jsonl
+python -m meiteilon_stt.transcribe --system indicconformer600m_official --corpus rasa --split test --out results/ic600_rasa.jsonl
+python -m meiteilon_stt.evaluate results/ic600.jsonl results/ic600.jsonl@hyp_rnnt --json results/ic600_scores.json
 
-# pack the corpora, train, then choose the decoder and transcribe the test set
+# pack the corpora, train, then choose the decoder and transcribe the test sets
 python -m meiteilon_stt.data.pack --split train --out packs/iv_train
 python -m meiteilon_stt.data.pack --split valid --out packs/iv_valid --keep_all
-python -m meiteilon_stt.train --packs packs/iv_train --out runs/r1
-python -m meiteilon_stt.tune --checkpoint runs/r1/best.pt --packs packs/iv_train --test_pack packs/iv_valid --out runs/r1/decode
-python -m meiteilon_stt.evaluate runs/r1/decode/test_greedy.jsonl runs/r1/decode/test_lm.jsonl
+python -m meiteilon_stt.data.pack --corpus rasa --split test --out packs/rasa_test --keep_all
+python -m meiteilon_stt.train --packs packs/iv_train --out runs/r1          # leaves out the held-out speakers
+python -m meiteilon_stt.tune --checkpoint runs/r1/best.pt --packs packs/iv_train --test_packs packs/iv_valid packs/rasa_test --out runs/r1/decode
+python -m meiteilon_stt.evaluate runs/r1/decode/iv_valid_greedy.jsonl runs/r1/decode/iv_valid_lm.jsonl runs/r1/decode/rasa_test_lm.jsonl
 ```
 
-IndicVoices is gated on Hugging Face. Accept its terms once with the account of your token.
+IndicVoices and Rasa are gated on Hugging Face. Accept their terms once with the account of your token.
 
 ## Layout
 
 | path | what |
 |---|---|
 | `meiteilon_stt/text.py`, `metrics.py`, `evaluate.py` | normalization, WER and CER, the scoring command |
-| `meiteilon_stt/data/indicvoices.py`, `data/pack.py`, `data/dataset.py` | IndicVoices download and reading; packing into one audio file and an index; batches and augmentation |
+| `meiteilon_stt/data/indicvoices.py`, `data/rasa.py`, `data/pack.py`, `data/dataset.py` | IndicVoices and Rasa download and reading; packing into one audio file and an index; batches and augmentation |
+| `meiteilon_stt/data/holdout.py`, `data/heldout_speakers.txt` | the 60 test speakers kept out of training, and how they were chosen |
 | `meiteilon_stt/vocab.py`, `model.py`, `train.py` | the output alphabet; the encoder with its Meitei Mayek head; fine-tuning |
 | `meiteilon_stt/lm.py`, `decode.py`, `tune.py`, `recognize.py` | n-gram LM; greedy and beam decoding; choosing the decoder on dev; inference |
 | `meiteilon_stt/transcribe.py`, `baselines/` | transcribe a test set with any system; the IndicConformer baselines |
@@ -162,5 +202,6 @@ IndicVoices is gated on Hugging Face. Accept its terms once with the account of 
 * **Omnilingual ASR** (Meta, Apache-2.0): the pre-trained encoder.
 * **Baselines:**
   * AI4Bharat IndicConformer (MIT): the OpenVoiceOS ONNX export.
-  * AI4Bharat IndicConformer 600M (MIT): the Docglasses-AI sherpa-onnx export.
+  * AI4Bharat IndicConformer 600M (MIT): the official release, and the Docglasses-AI sherpa-onnx export.
+* **Rasa** (AI4Bharat, CC-BY-4.0): the Manipuri test split, as a second test set.
 * **MWirelabs Meitei monolingual corpus** (CC BY-SA 4.0): measured as language-model text; not used yet.

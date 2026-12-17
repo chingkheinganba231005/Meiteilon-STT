@@ -10,6 +10,8 @@
   bf16) is written every `--save_minutes`, at each evaluation and at the end; a run started again with
   the same `--out` resumes from it, at the same batch.
 * `log.jsonl` keeps the training loss, learning rate and speed, and every dev score.
+* The speakers in `meiteilon_stt/data/heldout_speakers.txt` are left out (`--keep_heldout` keeps them),
+  so the test split also measures voices the model never heard.
 """
 from __future__ import annotations
 
@@ -23,6 +25,7 @@ from pathlib import Path
 import torch
 
 from .data.dataset import Collate, LengthBatches, PackedCorpus, load_items, split_dev
+from .data.holdout import drop_heldout
 from .metrics import score
 from .model import build, freeze_subsampling, save
 from .vocab import decode_ids
@@ -89,6 +92,7 @@ def main() -> None:
     ap.add_argument("--workers", type=int, default=8)
     ap.add_argument("--threads", type=int, default=0, help="CPU threads (CPU runs)")
     ap.add_argument("--seed", type=int, default=1234)
+    ap.add_argument("--keep_heldout", action="store_true", help="train on the held-out speakers too")
     args = ap.parse_args()
 
     torch.manual_seed(args.seed)
@@ -104,6 +108,9 @@ def main() -> None:
     log = open(out / "log.jsonl", "a", encoding="utf-8")
 
     items = [it for p in args.packs for it in load_items(p)]
+    if not args.keep_heldout:
+        items, gone = drop_heldout(items)
+        print(f"left out {gone['clips']} clips ({gone['hours']:.1f} h) of {gone['speakers']} held-out speakers", flush=True)
     train, dev = split_dev(items, args.dev_per_mille)
     train = [it for it in train if it["duration"] <= args.max_duration]
     dev = sorted(dev, key=lambda it: it["id"])[:args.max_dev]

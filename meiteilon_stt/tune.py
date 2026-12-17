@@ -1,15 +1,15 @@
 """After training: build the language models, choose the decoder on dev data, then transcribe the test set.
 
-    python -m meiteilon_stt.tune --checkpoint run/best.pt --packs packs/iv_train --test_pack packs/iv_valid --out run/decode
+    python -m meiteilon_stt.tune --checkpoint run/best.pt --packs packs/iv_train --test_packs packs/iv_valid packs/rasa_test --out run/decode
 
-1. Language models from the training transcripts (dev clips left out): a word 3-gram and a character
-   8-gram (`meiteilon_stt.lm`).
+1. Language models from the training transcripts (dev clips and held-out speakers left out, as in
+   `train`): a word 3-gram and a character 8-gram (`meiteilon_stt.lm`).
 2. Log-probabilities of the dev and test clips are computed once (GPU if there is one) and cached.
 3. For each language model, a grid of `alpha` (LM weight) and `beta` (insertion bonus) is decoded on dev
    with the beam search, in parallel processes. The best setting is kept only if it beats greedy decoding
    on dev; `decoder.json` records the choice and every score.
-4. The test set is decoded greedily and with the chosen decoder; both transcripts are written as JSON
-   lines for `meiteilon_stt.evaluate`.
+4. Each test set is decoded greedily and with the chosen decoder; both transcripts are written as JSON
+   lines for `meiteilon_stt.evaluate`, named after the pack: `iv_valid_greedy.jsonl`, `iv_valid_lm.jsonl`.
 """
 from __future__ import annotations
 
@@ -22,6 +22,7 @@ from pathlib import Path
 import numpy as np
 
 from .data.dataset import PackedCorpus, load_items, split_dev
+from .data.holdout import drop_heldout
 from .decode import BeamDecoder, greedy
 from .lm import NGram
 from .metrics import score
@@ -71,7 +72,7 @@ def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--checkpoint", required=True)
     ap.add_argument("--packs", nargs="+", required=True, help="the training packs (for LM text and dev clips)")
-    ap.add_argument("--test_pack", help="packed test set (pack --keep_all)")
+    ap.add_argument("--test_packs", nargs="*", default=[], help="packed test sets (pack --keep_all)")
     ap.add_argument("--out", required=True)
     ap.add_argument("--dev_per_mille", type=int, default=3)
     ap.add_argument("--max_dev", type=int, default=800)
@@ -81,12 +82,15 @@ def main() -> None:
     ap.add_argument("--margin", type=float, default=0.002, help="dev WER gain needed to prefer the LM decoder")
     ap.add_argument("--max_test", type=int, default=0, help="only the first N test clips (for a trial)")
     ap.add_argument("--alphas", type=float, nargs="*", default=None)
+    ap.add_argument("--keep_heldout", action="store_true", help="use the held-out speakers' text too")
     args = ap.parse_args()
 
     from .recognize import Recognizer
     out = Path(args.out)
     out.mkdir(parents=True, exist_ok=True)
     items = [it for p in args.packs for it in load_items(p)]
+    if not args.keep_heldout:
+        items, _ = drop_heldout(items)
     train, dev = split_dev(items, args.dev_per_mille)
     dev = sorted(dev, key=lambda it: it["id"])[:args.max_dev]
 
@@ -119,20 +123,23 @@ def main() -> None:
     (out / "decoder.json").write_text(json.dumps({**best, "report": report}, indent=1))
     print("chosen", best, flush=True)
 
-    if args.test_pack:
-        test = load_items(args.test_pack)
+    for pack in args.test_packs:
+        name = Path(pack).name
+        test = load_items(pack)
         if args.max_test:
             test = test[:args.max_test]
-        test_lp = cache_log_probs(asr, test, out / "test_logprobs.npz")
+        test_lp = cache_log_probs(asr, test, out / f"{name}_logprobs.npz")
         outs = {"greedy": [greedy(lp) for lp in test_lp]}
         if best["lm"] is not None:
             outs["lm"] = decode_all(test_lp, str(out / best["lm"]), best["alpha"], best["beta"], best["beam"], args.workers)
         for k, hyps in outs.items():
-            with open(out / f"test_{k}.jsonl", "w", encoding="utf-8") as fh:
+            path = out / f"{name}_{k}.jsonl"
+            with open(path, "w", encoding="utf-8") as fh:
                 for it, h in zip(test, hyps):
-                    row = {kk: it.get(kk) for kk in ("id", "text", "duration", "speaker_id", "scenario", "gender")}
+                    row = {kk: it.get(kk) for kk in ("id", "text", "duration", "speaker_id", "scenario", "style", "gender")
+                           if kk in it}
                     fh.write(json.dumps({**row, "hyp": h}, ensure_ascii=False) + "\n")
-            print(f"test {k}: written to {out / f'test_{k}.jsonl'}", flush=True)
+            print(f"{name} {k}: written to {path}", flush=True)
 
 
 if __name__ == "__main__":

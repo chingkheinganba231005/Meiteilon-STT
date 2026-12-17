@@ -9,6 +9,7 @@ Resumable: a shard listed in `done.txt` is skipped and a half-written one is rol
 
     python -m meiteilon_stt.data.pack --split train --out /content/packs/iv_train
     python -m meiteilon_stt.data.pack --split valid --out /content/packs/iv_valid --keep_all
+    python -m meiteilon_stt.data.pack --corpus rasa --split test --out /content/packs/rasa_test --keep_all
 """
 from __future__ import annotations
 
@@ -19,7 +20,7 @@ import tempfile
 from pathlib import Path
 
 from ..vocab import target
-from .indicvoices import LANG, META, REPO
+from .corpora import NAMES, corpus
 
 MIN_SEC, MAX_SEC = 0.3, 30.0
 
@@ -35,16 +36,10 @@ def keep(text: str, duration: float, keep_all: bool = False) -> str | None:
     return t
 
 
-def shard_names(split: str) -> list[str]:
-    from huggingface_hub import HfApi
-    return sorted(f for f in HfApi().list_repo_files(REPO, repo_type="dataset")
-                  if f.startswith(f"{LANG}/{split}-") and f.endswith(".parquet"))
-
-
 def pack(split: str, out: str | Path, shards: list[int] | None = None, keep_all: bool = False,
-         tmp: str | None = None) -> dict:
-    import pyarrow.parquet as pq
+         tmp: str | None = None, corpus_name: str = "indicvoices") -> dict:
     from huggingface_hub import hf_hub_download
+    src = corpus(corpus_name)
 
     out = Path(out)
     out.mkdir(parents=True, exist_ok=True)
@@ -58,7 +53,7 @@ def pack(split: str, out: str | Path, shards: list[int] | None = None, keep_all:
     with open(bin_file, "ab") as fh:
         fh.truncate(end)
 
-    names = shard_names(split)
+    names = src.shard_names(split)
     if shards is not None:
         names = [names[i] for i in shards]
     stats = {"kept": 0, "dropped": 0, "hours": 0.0}
@@ -66,27 +61,23 @@ def pack(split: str, out: str | Path, shards: list[int] | None = None, keep_all:
     for name in names:
         if name in done:
             continue
-        path = Path(hf_hub_download(REPO, name, repo_type="dataset", local_dir=tmp))
-        pf = pq.ParquetFile(path)
-        cols = [c for c in META if c in pf.schema_arrow.names] + ["audio_filepath"]
+        path = Path(hf_hub_download(src.REPO, name, repo_type="dataset", local_dir=tmp))
         with open(bin_file, "ab") as fb, open(items_file, "a", encoding="utf-8") as fi:
             offset = fb.tell()
-            for batch in pf.iter_batches(batch_size=256, columns=cols):
-                for r in batch.to_pylist():
-                    a = r.pop("audio_filepath")
-                    t = keep(r["text"], r["duration"], keep_all)
-                    if t is None:
-                        stats["dropped"] += 1
-                        continue
-                    b = a["bytes"]
-                    fb.write(b)
-                    item = {"id": Path(a["path"]).stem, "shard": name, "offset": offset, "nbytes": len(b),
-                            "duration": r["duration"], "target": t, "text": r["text"],
-                            **{k: r.get(k) for k in ("speaker_id", "scenario", "gender", "task_name")}}
-                    fi.write(json.dumps(item, ensure_ascii=False) + "\n")
-                    offset += len(b)
-                    stats["kept"] += 1
-                    stats["hours"] += r["duration"] / 3600
+            for r in src.records(path, batch_size=256):
+                t = keep(r["text"], r["duration"], keep_all)
+                if t is None:
+                    stats["dropped"] += 1
+                    continue
+                b = r["audio_bytes"]
+                fb.write(b)
+                item = {"id": r["id"], "shard": name, "offset": offset, "nbytes": len(b),
+                        "duration": r["duration"], "target": t, "text": r["text"],
+                        **{k: r.get(k) for k in ("speaker_id", "scenario", "style", "gender", "task_name") if k in r}}
+                fi.write(json.dumps(item, ensure_ascii=False) + "\n")
+                offset += len(b)
+                stats["kept"] += 1
+                stats["hours"] += r["duration"] / 3600
         with open(done_file, "a") as fh:
             fh.write(name + "\n")
         os.remove(path)
@@ -96,13 +87,14 @@ def pack(split: str, out: str | Path, shards: list[int] | None = None, keep_all:
 
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("--corpus", default="indicvoices", choices=NAMES)
     ap.add_argument("--split", default="train")
     ap.add_argument("--out", required=True)
     ap.add_argument("--shards", type=int, nargs="*", help="pack only these shard numbers (for a trial)")
     ap.add_argument("--keep_all", action="store_true", help="keep every clip (for a test set)")
     ap.add_argument("--tmp", help="where shards are downloaded before packing")
     args = ap.parse_args()
-    print(pack(args.split, args.out, args.shards, args.keep_all, args.tmp))
+    print(pack(args.split, args.out, args.shards, args.keep_all, args.tmp, args.corpus))
 
 
 if __name__ == "__main__":

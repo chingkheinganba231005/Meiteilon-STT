@@ -1,7 +1,12 @@
-"""Score transcripts written by `meiteilon_stt.transcribe`: WER, CER and CER without spaces, pooled
-over the set, then per scenario and per gender; strict and folded (see `meiteilon_stt.text`).
+"""Score transcripts written by `meiteilon_stt.transcribe` or `meiteilon_stt.tune`: WER, CER and CER
+without spaces, pooled over the set, then per group: scenario (IndicVoices), style (Rasa), gender, and
+`speakers`: "unseen" for the speakers held out of MeiteiLon STT's training
+(`meiteilon_stt/data/heldout_speakers.txt`), "seen" for the others. Strict and folded (see
+`meiteilon_stt.text`).
 
     python -m meiteilon_stt.evaluate results/indicconformer_valid.jsonl [more.jsonl ...] --json results/scores.json
+
+`file.jsonl@hyp_rnnt` scores another transcript field of the same file (default `hyp`).
 
 With several files it also scores each system on the utterances that all of them transcribed, so the
 numbers compare like with like.
@@ -12,14 +17,24 @@ import argparse
 import json
 from pathlib import Path
 
+from .data.holdout import mark
 from .metrics import score
 from .text import normalize
 
-BY = ("scenario", "gender")
+BY = ("speakers", "scenario", "speakers_scenario", "style", "gender")
 
 
 def load(path: str | Path) -> list[dict]:
-    return [json.loads(ln) for ln in Path(path).read_text(encoding="utf-8").splitlines() if ln.strip()]
+    path, _, field = str(path).partition("@")
+    rows = [json.loads(ln) for ln in Path(path).read_text(encoding="utf-8").splitlines() if ln.strip()]
+    if field:
+        rows = [{**r, "hyp": r[field]} for r in rows]
+    return mark(rows)
+
+
+def name_of(path: str) -> str:
+    path, _, field = path.partition("@")
+    return Path(path).stem + (f"@{field}" if field else "")
 
 
 def usable(rows: list[dict]) -> list[dict]:
@@ -54,7 +69,7 @@ def main() -> None:
     ap.add_argument("--json", help="write all scores here")
     args = ap.parse_args()
 
-    sets = {Path(f).stem: usable(load(f)) for f in args.files}
+    sets = {name_of(f): usable(load(f)) for f in args.files}
     out = {name: evaluate(rows) for name, rows in sets.items()}
     for name, res in out.items():
         report(name, res)

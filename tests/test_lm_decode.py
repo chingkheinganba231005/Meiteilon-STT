@@ -4,7 +4,7 @@ import numpy as np
 import pytest
 
 from meiteilon_stt.decode import BeamDecoder, greedy
-from meiteilon_stt.lm import EOS, NGram
+from meiteilon_stt.lm import NGram
 from meiteilon_stt.vocab import INDEX, TOKENS, decode_ids, encode, target
 
 LINES = ["ꯑꯩ ꯆꯥꯛ ꯆꯥꯔꯤ", "ꯑꯩ ꯆꯥꯛ ꯆꯥꯕ ꯄꯥꯝꯃꯤ", "ꯅꯍꯥꯛ ꯆꯥꯛ ꯆꯥꯔꯤ", "ꯑꯩ ꯂꯥꯏꯔꯤꯛ ꯄꯥꯔꯤ", "ꯃꯍꯥꯛ ꯂꯥꯏꯔꯤꯛ ꯄꯥꯔꯤ"] * 3
