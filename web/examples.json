@@ -1,0 +1,30 @@
+[
+ {
+  "file": "examples/1.mp3",
+  "scenario": "Extempore",
+  "gender": "Male",
+  "seconds": 4.7,
+  "reference": "ꯈꯣꯡꯒꯤ ꯀꯌꯥꯠꯀꯤ ꯅꯥꯕ ꯆꯤꯛꯄ ꯁꯥꯏꯕ ꯑꯁꯤ"
+ },
+ {
+  "file": "examples/2.mp3",
+  "scenario": "Extempore",
+  "gender": "Female",
+  "seconds": 8.9,
+  "reference": "ꯊꯥꯞꯅ ꯂꯩꯔꯤꯕ ꯏꯃꯥꯟꯅꯕꯤ ꯏꯃꯥꯟꯅꯕꯁꯤꯡꯁꯨ ꯑꯩꯈꯣꯏꯅ ꯊ꯭ꯔꯨ ꯐꯣꯟꯗꯒꯤ ꯑꯩꯈꯣꯏꯅ ꯐꯥꯎꯅꯕ ꯉꯝꯃꯦ"
+ },
+ {
+  "file": "examples/3.mp3",
+  "scenario": "Read",
+  "gender": "Male",
+  "seconds": 6.6,
+  "reference": "ꯃꯨꯖꯥꯐꯔꯅꯒꯔ ꯖꯤꯂꯥꯗ ꯂꯩꯕ ꯏ ꯑꯦꯁ ꯑꯥꯏ ꯁꯤ ꯁꯦꯟꯇꯔꯁꯤꯡ ꯊꯤꯗꯣꯛꯎ"
+ },
+ {
+  "file": "examples/4.mp3",
+  "scenario": "Conversation",
+  "gender": "Male",
+  "seconds": 5.1,
+  "reference": "ꯒꯥꯔꯖꯤꯌꯥꯟ ꯉꯥꯛꯇꯅ ꯀꯩꯅꯣ ꯇꯧꯕꯁꯨ ꯌꯥꯗ꯭ꯔꯦ ꯒꯥꯔꯖꯤꯌꯥꯟ ꯑꯗꯒꯤ ꯁꯥꯇ꯭ꯔꯁꯤꯡ ꯑꯗꯒꯤ"
+ }
+]

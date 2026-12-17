@@ -4,6 +4,10 @@
     asr = Recognizer("best.pt", decoder="decoder.json")      # decoder.json: from meiteilon_stt.tune (optional)
     asr.transcribe_batch([(wav, 16000), ...])
 
+Or from the published model (downloads it once; weights, language model and decoder settings come along):
+
+    asr = Recognizer.from_pretrained("Chingkheinganba/meiteilon-stt")
+
 Without a decoder file it decodes greedily. With one, it runs the beam search with the language model
 and weights chosen on dev data.
 """
@@ -31,6 +35,16 @@ class Recognizer:
         self.decoder = None
         if decoder:
             self.decoder = load_decoder(decoder)
+
+    @classmethod
+    def from_pretrained(cls, repo: str | Path, revision: str | None = None, **kwargs) -> "Recognizer":
+        """A folder in the Hugging Face layout, or a Hub repo id (the ONNX files are not downloaded)."""
+        path = Path(repo)
+        if not path.is_dir():
+            from huggingface_hub import snapshot_download
+            path = Path(snapshot_download(str(repo), revision=revision, allow_patterns=[
+                "config.json", "model.safetensors", "meiteilon_stt.json", "decoder.json", "lm_*.pkl.gz"]))
+        return cls(path, decoder=path / "decoder.json" if (path / "decoder.json").exists() else None, **kwargs)
 
     @torch.no_grad()
     def log_probs(self, items: list[tuple[np.ndarray, int]]) -> list[np.ndarray]:

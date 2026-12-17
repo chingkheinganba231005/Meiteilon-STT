@@ -23,6 +23,8 @@ from torch import nn
 
 from .vocab import BLANK, SPACE, TOKENS
 
+INFO = "meiteilon_stt.json"     # next to config.json in a Hugging Face folder
+
 BASES = {"300m": "hf-audio/omniasr-ctc-300m-v2", "1b": "hf-audio/omniasr-ctc-1b-v2",
          "3b": "hf-audio/omniasr-ctc-3b-v2", "7b": "hf-audio/omniasr-ctc-7b-v2"}
 
@@ -106,9 +108,30 @@ def save(model, path: str | Path, meta: dict | None = None, half: bool = False) 
     torch.save({"state_dict": sd, "config": model.config.to_dict(), "meta": meta or {}}, path)
 
 
+def save_pretrained(model, folder: str | Path, meta: dict | None = None) -> None:
+    """The Hugging Face layout: config.json, model.safetensors (float16) and meiteilon_stt.json (the
+    output alphabet and anything in `meta`). Read back with `load` or `Recognizer.from_pretrained`."""
+    import json
+    folder = Path(folder)
+    folder.mkdir(parents=True, exist_ok=True)
+    half = {k: v.to(torch.float16) if v.is_floating_point() else v for k, v in model.state_dict().items()}
+    model.save_pretrained(folder, state_dict=half, safe_serialization=True)
+    (folder / INFO).write_text(json.dumps({"tokens": TOKENS, **(meta or {})}, ensure_ascii=False, indent=1),
+                               encoding="utf-8")
+
+
 def load(path: str | Path, device: str = "cpu", dtype=torch.float32):
-    """A fine-tuned model saved by `save`, ready for inference."""
+    """A fine-tuned model ready for inference: from a checkpoint written by `save`, or from a folder in
+    the Hugging Face layout written by `save_pretrained`. Returns (model, meta)."""
     from transformers import AutoConfig, AutoModelForCTC
+    path = Path(path)
+    if path.is_dir():
+        import json
+        info = json.loads((path / INFO).read_text(encoding="utf-8"))
+        if info.get("tokens") != TOKENS:
+            raise ValueError(f"{path}: the output alphabet differs from this version of meiteilon_stt")
+        model = AutoModelForCTC.from_pretrained(path, dtype=dtype)
+        return model.to(device).eval(), info
     ck = torch.load(path, map_location="cpu", weights_only=False)
     cfg = ck["config"]
     config = AutoConfig.for_model(cfg.pop("model_type"), **cfg)

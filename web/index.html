@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#f2f2f7" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
+<meta name="description" content="Speak Manipuri and read it back in Meitei Mayek. Runs in your browser: your audio never leaves your device.">
+<title>MeiteiLon · Speech to Text</title>
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="preload" href="mayek.ttf" as="font" type="font/ttf" crossorigin>
+<link rel="stylesheet" href="ui.css">
+<script type="module" src="ui.js"></script>
+</head>
+<body>
+<svg xmlns="http://www.w3.org/2000/svg" style="display:none">
+<symbol id="info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5"/><path d="M10.6 11H12v6m-1.5 0h3"/><circle cx="12" cy="7.3" r="1.2" fill="currentColor" stroke="none"/></symbol>
+<symbol id="mic" viewBox="0 0 24 24"><rect x="8.5" y="2.5" width="7" height="12" rx="3.5"/><path d="M5 11.5c0 4 3 6.5 7 6.5s7-2.5 7-6.5M12 18v3.5"/></symbol>
+<symbol id="stop" viewBox="0 0 24 24"><rect x="5.5" y="5.5" width="13" height="13" rx="3" fill="currentColor" stroke="none"/></symbol>
+<symbol id="upload" viewBox="0 0 24 24"><path d="M12 15V3m-5 5 5-5 5 5M3 15v4q0 2 2 2h14q2 0 2-2v-4"/></symbol>
+<symbol id="chev" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6" stroke-width="2.4"/></symbol>
+<symbol id="copy" viewBox="0 0 24 24"><rect x="8.5" y="8.5" width="12" height="12" rx="2.5"/><path d="M15.5 8.5V6a2.5 2.5 0 0 0-2.5-2.5H6A2.5 2.5 0 0 0 3.5 6v7A2.5 2.5 0 0 0 6 15.5h2.5"/></symbol>
+<symbol id="check" viewBox="0 0 24 24"><path d="m4 12 5 5L20 6" stroke-width="2.5"/></symbol>
+<symbol id="play" viewBox="0 0 24 24"><path d="M5 4q0-2.6 2.4-1.3l13.100 7.800q2.4 1.5 0 3L7.4 21.3Q5 22.6 5 20z" fill="currentColor" stroke="none"/></symbol>
+</svg>
+<main>
+<header>
+ <img src="icon.svg" alt="" width="36" height="36"><strong>MeiteiLon</strong>
+ <button id="about" title="About" aria-label="About"><svg><use href="#info"/></svg></button>
+</header>
+<h1>Speech to Text</h1>
+<p class="lead">Speak Manipuri, or choose an audio file, and read it in Meitei Mayek. Everything runs on this device.</p>
+<section class="panel input" aria-label="Audio">
+ <div class="buttons">
+  <button id="rec" class="primary"><svg><use href="#mic"/></svg><span>Record</span></button>
+  <label id="pick" class="secondary" tabindex="0" role="button"><svg><use href="#upload"/></svg><span>Upload audio</span><input id="file" type="file" accept="audio/*,.m4a,.mp3,.wav,.ogg,.opus,.flac,.webm"></label>
+ </div>
+ <div id="meter" hidden><div id="level"></div><span id="clock">0:00</span></div>
+ <button id="examples" class="link">Try an example <svg><use href="#chev"/></svg></button>
+</section>
+<div role="status" id="status" aria-live="polite"></div>
+<progress id="bar" max="1" value="0" hidden></progress>
+<section class="panel result" id="resultPanel" hidden aria-label="Transcript">
+ <div class="topline"><span>Transcript</span><button id="copy" aria-label="Copy transcript"><svg><use href="#copy"/></svg><span>Copy</span></button></div>
+ <p id="result" lang="mni-Mtei" dir="ltr"></p>
+ <p id="note"></p>
+ <div id="reference" hidden><span>Reference transcript</span><p lang="mni-Mtei" id="referenceText"></p></div>
+</section>
+<p class="foot">The first time, your browser downloads the recognizer once (about <span id="modelSize">1.1 GB</span>) and keeps it for next time. Nothing you say is uploaded.</p>
+</main>
+<dialog id="sheet" aria-labelledby="sheetTitle">
+ <div class="sheetHeader"><h2 id="sheetTitle">Examples</h2><button id="close">Done</button></div>
+ <div id="options"></div>
+ <p class="small">Real recordings of speakers the recognizer was never trained on, from the IndicVoices validation set. They were chosen because they are clear, so they show the recognizer at its best, not its average.</p>
+</dialog>
+<dialog id="about-sheet" aria-labelledby="aboutTitle">
+ <div class="sheetHeader"><h2 id="aboutTitle">About</h2><button id="closeAbout">Done</button></div>
+ <div id="details">
+  <p>MeiteiLon STT turns Manipuri speech into Meitei Mayek text. It is a fine-tuned <a href="https://github.com/facebookresearch/omnilingual-asr" target="_blank" rel="noopener">Omnilingual ASR</a> model with a language model that helps it spell Manipuri words.</p>
+  <p>On the IndicVoices Manipuri validation set it makes 20.1 % word errors overall, and <strong>29.3 % on conversational speech, the lowest of the recognizers we measured</strong> (AI4Bharat’s IndicConformer 600M: 30.3 %). On extempore and read speech IndicConformer is ahead by one to one and a half points. Names and unusual words are the hardest.</p>
+  <p>Everything runs on this device with ONNX Runtime Web: your audio is never sent anywhere. The browser version uses an int8 copy of the model, which can differ slightly from the published scores. Use a computer with at least 8 GB of memory; phones usually cannot load it. Recordings and files up to 3 minutes are accepted.</p>
+  <p class="credits">Trained on <a href="https://huggingface.co/datasets/ai4bharat/IndicVoices" target="_blank" rel="noopener">AI4Bharat IndicVoices</a> (<a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>). Based on Meta’s Omnilingual ASR (Apache 2.0). Runs on ONNX Runtime Web. Noto Sans Meetei Mayek, SIL Open Font License. <a href="https://github.com/chingkheinganba231005/Meiteilon-STT" target="_blank" rel="noopener">View the project</a></p>
+ </div>
+</dialog>
+<dialog id="confirm" aria-labelledby="confirmTitle">
+ <div class="sheetHeader"><h2 id="confirmTitle">Download the recognizer?</h2></div>
+ <p>It is about <span id="confirmSize">1.1 GB</span> and is downloaded once. Your browser keeps it, so the next visit starts at once. Your audio stays on this device.</p>
+ <div class="confirmButtons"><button id="no">Not now</button><button id="yes" class="primary">Download</button></div>
+</dialog>
+<audio id="player" preload="auto" playsinline></audio>
+<div id="toast" hidden role="status"></div>
+</body>
+</html>

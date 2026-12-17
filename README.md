@@ -242,6 +242,43 @@ python -m meiteilon_stt.evaluate runs/r1/decode/iv_valid_greedy.jsonl runs/r1/de
 
 IndicVoices and Rasa are gated on Hugging Face. Accept their terms once with the account of your token.
 
+## Publish and the browser demo
+
+The trained model is published to Hugging Face with `notebooks/MeiteiLon_STT_Publish_Colab.ipynb`
+(Run all; it needs a write token as the Colab secret `HF_WRITE_TOKEN`). It uploads:
+
+* **The model repo** `Chingkheinganba/meiteilon-stt`: float16 weights in the Transformers layout, the
+  decoder settings, the character language model, a model card with the results, and an `onnx/` folder
+  with the browser model.
+* **A free static Space** `Chingkheinganba/meiteilon-stt`: record or upload Manipuri speech and read it
+  in Meitei Mayek. **It runs in the visitor's browser** (ONNX Runtime Web, WebAssembly), so there is no
+  server, no queue and no cost, and nobody's audio is uploaded. The first visit downloads about 1 GB,
+  which the browser keeps. It needs a computer with 8 GB of memory or more.
+
+```python
+from meiteilon_stt.recognize import Recognizer
+asr = Recognizer.from_pretrained("Chingkheinganba/meiteilon-stt")   # weights, language model, decoder settings
+asr.transcribe_batch([(wav, 16000)])                                # wav: float32 mono samples
+```
+
+How the browser version is made (`scripts/publish_hf.py`):
+
+* `meiteilon_stt/web_export.py`: the model to ONNX, with the matrix multiplications quantized to int8
+  (per output channel; convolutions stay float32, because ONNX Runtime Web has no integer convolution).
+  The result is one file under 2 GB, which a browser can load.
+* `meiteilon_stt/web_lm.py`: the character language model as a compact binary (tens of MB gzipped,
+  instead of a Python pickle), in back-off form with an exact conversion from the interpolated model.
+* `web/`: the page. `ctc.js` is a line-for-line port of the beam search in `decode.py`; `lm.js` reads the
+  binary. `tests/test_web.py` runs both in Node and checks them against Python: the language-model scores
+  and the decoded text must agree.
+* Before it uploads, the script scores the float16 model and the int8 file on 100 validation clips, decoded
+  the same way, and prints the two. The model card states them. It stops if int8 costs more than 3 WER
+  points. Browsers can differ a little from that CPU measurement: integer kernels are not bit-exact
+  across devices.
+
+`python scripts/publish_hf.py --run runs/r1 --dry_run` builds everything without uploading and leaves the
+page in `hf_build/site/` to serve locally.
+
 ## Layout
 
 | path | what |
@@ -252,6 +289,8 @@ IndicVoices and Rasa are gated on Hugging Face. Accept their terms once with the
 | `meiteilon_stt/vocab.py`, `model.py`, `train.py` | the output alphabet; the encoder with its Meitei Mayek head; fine-tuning |
 | `meiteilon_stt/lm.py`, `decode.py`, `tune.py`, `recognize.py` | n-gram LM; greedy and beam decoding; choosing the decoder on dev; inference |
 | `meiteilon_stt/transcribe.py`, `baselines/` | transcribe a test set with any system; the IndicConformer baselines |
+| `meiteilon_stt/web_export.py`, `web_lm.py`, `scripts/publish_hf.py`, `hf/` | the browser model and language-model file; the publish script; model card and Space README templates |
+| `web/` | the demo page: recorder, worker, ONNX Runtime Web session, CTC beam search with the language model, in JavaScript |
 | `tests/` | `pytest` |
 
 ## Licences and credits
@@ -263,4 +302,6 @@ IndicVoices and Rasa are gated on Hugging Face. Accept their terms once with the
   * AI4Bharat IndicConformer (MIT): the OpenVoiceOS ONNX export.
   * AI4Bharat IndicConformer 600M (MIT): the official release, and the Docglasses-AI sherpa-onnx export.
 * **Rasa** (AI4Bharat, CC-BY-4.0): the Manipuri test split, as a second test set.
+* **ONNX Runtime Web** (MIT) runs the browser demo; **Noto Sans Meetei Mayek** (SIL Open Font License,
+  `web/OFL.txt`) draws its text. The four example clips are IndicVoices validation recordings (CC BY 4.0).
 * **MWirelabs Meitei monolingual corpus** (CC BY-SA 4.0): measured as language-model text; not used yet.

@@ -20,6 +20,7 @@ dependencies = [
 
 [project.optional-dependencies]
 baselines = ["onnx-asr[cpu]", "onnxruntime"]
+web = ["transformers>=5.27", "onnx", "onnxscript", "onnxruntime", "requests"]
 test = ["pytest"]
 
 [tool.setuptools.packages.find]
