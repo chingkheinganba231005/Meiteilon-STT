@@ -40,6 +40,7 @@ progress::-moz-progress-bar{background:var(--tint)}
 .topline{display:flex;align-items:center;justify-content:space-between;color:var(--muted);font-size:.96rem;font-weight:500}
 .topline button{font-size:.96rem;min-width:44px}
 .topline svg{width:18px;height:18px}
+.topline .actions{display:flex;gap:6px}
 #result{font-family:Mayek,sans-serif;font-size:1.75rem;line-height:1.7;letter-spacing:0;margin:6px 0 4px;word-break:break-word;min-height:1.7em}
 #result:empty:before{content:"No speech found in this audio.";font:400 1rem/1.5 -apple-system,BlinkMacSystemFont,Arial,sans-serif;color:var(--muted)}
 #note{margin:6px 0 0;font-size:.85rem;color:var(--muted);font-variant-numeric:tabular-nums}

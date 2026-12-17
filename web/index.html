@@ -14,35 +14,36 @@
 </head>
 <body>
 <svg xmlns="http://www.w3.org/2000/svg" style="display:none">
-<symbol id="info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5"/><path d="M10.6 11H12v6m-1.5 0h3"/><circle cx="12" cy="7.3" r="1.2" fill="currentColor" stroke="none"/></symbol>
-<symbol id="mic" viewBox="0 0 24 24"><rect x="8.5" y="2.5" width="7" height="12" rx="3.5"/><path d="M5 11.5c0 4 3 6.5 7 6.5s7-2.5 7-6.5M12 18v3.5"/></symbol>
-<symbol id="stop" viewBox="0 0 24 24"><rect x="5.5" y="5.5" width="13" height="13" rx="3" fill="currentColor" stroke="none"/></symbol>
-<symbol id="upload" viewBox="0 0 24 24"><path d="M12 15V3m-5 5 5-5 5 5M3 15v4q0 2 2 2h14q2 0 2-2v-4"/></symbol>
-<symbol id="chev" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6" stroke-width="2.4"/></symbol>
-<symbol id="copy" viewBox="0 0 24 24"><rect x="8.5" y="8.5" width="12" height="12" rx="2.5"/><path d="M15.5 8.5V6a2.5 2.5 0 0 0-2.5-2.5H6A2.5 2.5 0 0 0 3.5 6v7A2.5 2.5 0 0 0 6 15.5h2.5"/></symbol>
-<symbol id="check" viewBox="0 0 24 24"><path d="m4 12 5 5L20 6" stroke-width="2.5"/></symbol>
-<symbol id="pause" viewBox="0 0 24 24"><rect x="6" y="4" width="4.2" height="16" rx="1.4" fill="currentColor" stroke="none"/><rect x="13.8" y="4" width="4.2" height="16" rx="1.4" fill="currentColor" stroke="none"/></symbol>
-<symbol id="play" viewBox="0 0 24 24"><path d="M5 4q0-2.6 2.4-1.3l13.100 7.800q2.4 1.5 0 3L7.4 21.3Q5 22.6 5 20z" fill="currentColor" stroke="none"/></symbol>
+<symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5"/><path d="M10.6 11H12v6m-1.5 0h3"/><circle cx="12" cy="7.3" r="1.2" fill="currentColor" stroke="none"/></symbol>
+<symbol id="i-mic" viewBox="0 0 24 24"><rect x="8.5" y="2.5" width="7" height="12" rx="3.5"/><path d="M5 11.5c0 4 3 6.5 7 6.5s7-2.5 7-6.5M12 18v3.5"/></symbol>
+<symbol id="i-stop" viewBox="0 0 24 24"><rect x="5.5" y="5.5" width="13" height="13" rx="3" fill="currentColor" stroke="none"/></symbol>
+<symbol id="i-upload" viewBox="0 0 24 24"><path d="M12 15V3m-5 5 5-5 5 5M3 15v4q0 2 2 2h14q2 0 2-2v-4"/></symbol>
+<symbol id="i-chev" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6" stroke-width="2.4"/></symbol>
+<symbol id="i-clear" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5"/><path d="m8.8 8.8 6.400 6.400m0-6.400-6.400 6.400"/></symbol>
+<symbol id="i-copy" viewBox="0 0 24 24"><rect x="8.5" y="8.5" width="12" height="12" rx="2.5"/><path d="M15.5 8.5V6a2.5 2.5 0 0 0-2.5-2.5H6A2.5 2.5 0 0 0 3.5 6v7A2.5 2.5 0 0 0 6 15.5h2.5"/></symbol>
+<symbol id="i-check" viewBox="0 0 24 24"><path d="m4 12 5 5L20 6" stroke-width="2.5"/></symbol>
+<symbol id="i-pause" viewBox="0 0 24 24"><rect x="6" y="4" width="4.2" height="16" rx="1.4" fill="currentColor" stroke="none"/><rect x="13.8" y="4" width="4.2" height="16" rx="1.4" fill="currentColor" stroke="none"/></symbol>
+<symbol id="i-play" viewBox="0 0 24 24"><path d="M5 4q0-2.6 2.4-1.3l13.100 7.800q2.4 1.5 0 3L7.4 21.3Q5 22.6 5 20z" fill="currentColor" stroke="none"/></symbol>
 </svg>
 <main>
 <header>
  <img src="icon.svg" alt="" width="36" height="36"><strong>MeiteiLon</strong>
- <button id="about" title="About" aria-label="About"><svg><use href="#info"/></svg></button>
+ <button id="about" title="About" aria-label="About"><svg><use href="#i-info"/></svg></button>
 </header>
 <h1>Speech to Text</h1>
 <p class="lead">Speak Manipuri, or choose an audio file, and read it in Meitei Mayek. Everything runs on this device.</p>
 <section class="panel input" aria-label="Audio">
  <div class="buttons">
-  <button id="rec" class="primary"><svg><use href="#mic"/></svg><span>Record</span></button>
-  <label id="pick" class="secondary" tabindex="0" role="button"><svg><use href="#upload"/></svg><span>Upload audio</span><input id="file" type="file" accept="audio/*,.m4a,.mp3,.wav,.ogg,.opus,.flac,.webm"></label>
+  <button id="rec" class="primary"><svg><use href="#i-mic"/></svg><span>Record</span></button>
+  <label id="pick" class="secondary" tabindex="0" role="button"><svg><use href="#i-upload"/></svg><span>Upload audio</span><input id="file" type="file" accept="audio/*,.m4a,.mp3,.wav,.ogg,.opus,.flac,.webm"></label>
  </div>
  <div id="meter" hidden><div id="level"></div><span id="clock">0:00</span></div>
- <button id="examples" class="link">Try an example <svg><use href="#chev"/></svg></button>
+ <button id="examples" class="link">Try an example <svg><use href="#i-chev"/></svg></button>
 </section>
 <div role="status" id="status" aria-live="polite"></div>
 <progress id="bar" max="1" value="0" hidden></progress>
 <section class="panel result" id="resultPanel" hidden aria-label="Transcript">
- <div class="topline"><span>Transcript</span><button id="copy" aria-label="Copy transcript"><svg><use href="#copy"/></svg><span>Copy</span></button></div>
+ <div class="topline"><span>Transcript</span><span class="actions"><button id="copy" aria-label="Copy transcript"><svg><use href="#i-copy"/></svg><span>Copy</span></button><button id="clear" aria-label="Clear the transcript and the recording"><svg><use href="#i-clear"/></svg><span>Clear</span></button></span></div>
  <p id="result" lang="mni-Mtei" dir="ltr"></p>
  <p id="note"></p>
  <div id="heard"><span>Listen again: the audio the recognizer heard</span><audio id="clip" controls preload="auto" playsinline></audio></div>

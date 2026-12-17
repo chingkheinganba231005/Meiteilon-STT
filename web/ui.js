@@ -28,6 +28,7 @@ function lock(on) {
   el("file").disabled = on;
   el("pick").style.opacity = on ? ".4" : "";
   el("examples").disabled = on;
+  el("clear").disabled = on;
 }
 
 // ---- the worker ---------------------------------------------------------------------------------
@@ -126,6 +127,21 @@ function keepClip(samples) {
   clip.src = clipUrl;
 }
 
+// Take the transcript and the recording off the screen (and free the audio).
+function clearResult() {
+  const clip = el("clip");
+  clip.pause();
+  clip.removeAttribute("src");
+  clip.load();
+  if (clipUrl) { URL.revokeObjectURL(clipUrl); clipUrl = null; }
+  el("resultPanel").hidden = true;
+  el("result").textContent = "";
+  el("note").textContent = "";
+  el("referenceText").textContent = "";
+  el("reference").hidden = true;
+  status("");
+}
+
 // ---- showing a result ---------------------------------------------------------------------------
 function show(res, reference) {
   el("resultPanel").hidden = false;
@@ -172,7 +188,7 @@ async function run(getSamples, reference = null) {
 function setRecButton(recording) {
   const b = el("rec");
   b.classList.toggle("recording", recording);
-  b.querySelector("use").setAttribute("href", recording ? "#stop" : "#mic");
+  b.querySelector("use").setAttribute("href", recording ? "#i-stop" : "#i-mic");
   b.querySelector("span").textContent = recording ? "Stop" : "Record";
   el("meter").hidden = !recording;
   b.disabled = false;
@@ -223,7 +239,7 @@ const SCENARIO = { Conversation: "Conversation", Extempore: "Spontaneous speech"
 let previewing = null;            // the example row whose clip is playing in the sheet
 function stopPreview() {
   player.pause();
-  if (previewing) previewing.querySelector(".listen use").setAttribute("href", "#play");
+  if (previewing) previewing.querySelector(".listen use").setAttribute("href", "#i-play");
   previewing = null;
 }
 player.onended = stopPreview;
@@ -233,7 +249,7 @@ async function loadExamples() {
     const row = document.createElement("div");
     row.className = "row";
     const name = `${SCENARIO[ex.scenario] || ex.scenario}, ${ex.gender === "Female" ? "woman" : "man"}`;
-    row.innerHTML = `<button class="listen" aria-label="Listen to ${name}"><svg><use href="#play"/></svg></button>`
+    row.innerHTML = `<button class="listen" aria-label="Listen to ${name}"><svg><use href="#i-play"/></svg></button>`
       + `<button class="go"><span class="txt"><span>${name}</span><small>${ex.seconds} s</small></span><span class="cta">Transcribe</span></button>`;
     // Listen only: play or stop the clip here, without sending it to the recognizer.
     row.querySelector(".listen").onclick = () => {
@@ -243,7 +259,7 @@ async function loadExamples() {
       player.currentTime = 0;
       player.play().then(() => {
         previewing = row;
-        row.querySelector(".listen use").setAttribute("href", "#pause");
+        row.querySelector(".listen use").setAttribute("href", "#i-pause");
       }).catch(() => {});
     };
     // Transcribe: no sound; the clip can be played afterwards under the transcript.
@@ -263,6 +279,7 @@ el("close").onclick = () => el("sheet").close();
 el("about").onclick = () => el("about-sheet").showModal();
 el("closeAbout").onclick = () => el("about-sheet").close();
 for (const d of document.querySelectorAll("dialog")) d.addEventListener("click", e => { if (e.target === d) d.close(); });
+el("clear").onclick = clearResult;
 el("copy").onclick = async () => {
   try { await navigator.clipboard.writeText(el("result").textContent); toast("Copied"); }
   catch { toast("Select the text and copy it"); }
