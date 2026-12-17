@@ -98,9 +98,32 @@ WER in %, seen / unseen speakers:
 | **MeiteiLon STT** | GPU run next | | | |
 
 * The other systems were trained on IndicVoices, so to them all 293 speakers are familiar. Their two
-  numbers show only how hard the two groups are: about equally hard, within 2 points in each scenario.
-  (The read group is small: 30 clips, 400 words.)
+  numbers show only how hard the two groups are: about equally hard, within 1.4 points in conversation
+  and in extempore speech. (The read group is small: 30 clips, 400 words.)
 * For MeiteiLon STT the gap between the two numbers is the cost of a voice it never heard.
+
+**2. Rasa's Manipuri test split** (AI4Bharat, `meiteilon_stt/data/rasa.py`):
+* 2,611 clips, 5.14 h. A woman and a man, both professional voice artists, recorded in a studio.
+* Neither voice is in IndicVoices, and Rasa is not in MeiteiLon STT's training data. So this tests new
+  voices, a new microphone and a new way of speaking: careful reading, and acting.
+* 15 styles: Wikipedia, conversation, names, news, books, six emotions, assistant prompts.
+
+WER and CER in %, greedy decoding:
+
+| system | WER | CER | emotions WER | names WER | other styles WER |
+|---|---|---|---|---|---|
+| AI4Bharat IndicConformer, Manipuri | 21.6 | 6.8 | 13.0 | **58.1** | 22.2 |
+| AI4Bharat IndicConformer 600M, official, CTC | 16.5 | **3.5** | 9.9 | 65.7 | **15.4** |
+| AI4Bharat IndicConformer 600M, official, RNN-T | **16.4** | 3.9 | **9.8** | 65.3 | **15.4** |
+| **MeiteiLon STT** | GPU run next | | | | |
+
+* Names are the hard part: 465 clips of train, company, place and person names, most of them not
+  Manipuri. Most errors there are near misses of a letter or two, on names that have no fixed Meitei
+  Mayek spelling. For example, the reference has ꯁꯤꯀꯟꯗꯔꯥꯕꯥꯗ (Secunderabad) and the model wrote
+  ꯁꯤꯀꯟꯗ꯭ꯔꯕꯥꯗ. With the CTC decoder the character error rate on names is 14.9 %, against 3.5 %
+  overall. The older, Manipuri-only model does better on names (58.1 WER) and worse on everything else.
+* The folded score, which merges the two spellings of final I, is 0.9 points lower here (15.6 WER for
+  the CTC decoder): the Rasa transcripts use both.
 
 ## Training data
 
