@@ -185,6 +185,13 @@ async function toggleRecord() {
     el("file").disabled = true;
   } catch (e) {
     status(e.message, true);
+    // Inside the Hugging Face page the recognizer is an embedded frame, where some browsers refuse the
+    // microphone without asking; on its own the page can ask directly.
+    if (e.blocked && window.top !== window.self) {
+      const a = document.createElement("a");
+      a.href = location.href; a.target = "_blank"; a.rel = "noopener"; a.textContent = "Open in its own tab";
+      el("status").append(" ", a);
+    }
   }
 }
 el("rec").onclick = toggleRecord;

@@ -18,6 +18,17 @@ export async function toSamples(blob) {
   return out;
 }
 
+// iPhone and iPad (iPadOS reports itself as a Mac with a touch screen).
+export const isApple = () => /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+
+function blockedMessage() {
+  if (isApple()) {
+    return "The microphone is blocked for this page. In Safari, tap the aA (or ⋯) button in the address bar → Website Settings → "
+      + "Microphone → Ask or Allow, and check Settings → Apps → Safari → Microphone. Then reload, or open the page in its own tab.";
+  }
+  return "The microphone is blocked for this page. Allow it with the icon in the address bar, then try again, or upload a file.";
+}
+
 const SUPPORTED = ["audio/webm;codecs=opus", "audio/webm", "audio/mp4", "audio/ogg;codecs=opus"];
 
 // A microphone recording. stop() resolves with the recorded Blob.
@@ -29,8 +40,8 @@ export class Recorder {
     let stream;
     try { stream = await navigator.mediaDevices.getUserMedia({ audio: { channelCount: 1 } }); }
     catch (e) {
-      throw new Error(e?.name === "NotAllowedError" ? "Microphone access was blocked. Allow it in the address bar, or upload a file."
-        : "No microphone was found. Upload an audio file instead.");
+      if (e?.name === "NotAllowedError" || e?.name === "SecurityError") throw Object.assign(new Error(blockedMessage()), { blocked: true });
+      throw new Error("No microphone was found. Upload an audio file instead.");
     }
     const type = SUPPORTED.find(t => MediaRecorder.isTypeSupported?.(t));
     const rec = new Recorder(stream, type ? new MediaRecorder(stream, { mimeType: type }) : new MediaRecorder(stream), onLevel);
