@@ -205,23 +205,44 @@ el("pick").onkeydown = e => { if (e.key === "Enter" || e.key === " ") { e.preven
 // ---- examples and dialogs -----------------------------------------------------------------------
 const player = el("player");
 const SCENARIO = { Conversation: "Conversation", Extempore: "Spontaneous speech", Read: "Read aloud" };
+let previewing = null;            // the example row whose clip is playing in the sheet
+function stopPreview() {
+  player.pause();
+  if (previewing) previewing.querySelector(".listen use").setAttribute("href", "#play");
+  previewing = null;
+}
+player.onended = stopPreview;
 async function loadExamples() {
   try { examples = await (await fetch("examples.json")).json(); } catch { examples = []; }
-  el("options").replaceChildren(...examples.map((ex, i) => {
-    const b = document.createElement("button");
-    b.innerHTML = `<span class="txt"><span>${SCENARIO[ex.scenario] || ex.scenario}, ${ex.gender === "Female" ? "woman" : "man"}</span><small>${ex.seconds} s · tap to transcribe</small></span><svg><use href="#play"/></svg>`;
-    b.onclick = () => {
-      el("sheet").close();
+  el("options").replaceChildren(...examples.map(ex => {
+    const row = document.createElement("div");
+    row.className = "row";
+    const name = `${SCENARIO[ex.scenario] || ex.scenario}, ${ex.gender === "Female" ? "woman" : "man"}`;
+    row.innerHTML = `<button class="listen" aria-label="Listen to ${name}"><svg><use href="#play"/></svg></button>`
+      + `<button class="go"><span class="txt"><span>${name}</span><small>${ex.seconds} s</small></span><span class="cta">Transcribe</span></button>`;
+    // Listen only: play or stop the clip here, without sending it to the recognizer.
+    row.querySelector(".listen").onclick = () => {
+      if (previewing === row) { stopPreview(); return; }
+      stopPreview();
       player.src = ex.file;
-      player.play().catch(() => {});
+      player.currentTime = 0;
+      player.play().then(() => {
+        previewing = row;
+        row.querySelector(".listen use").setAttribute("href", "#pause");
+      }).catch(() => {});
+    };
+    // Transcribe: no sound; the clip can be played afterwards under the transcript.
+    row.querySelector(".go").onclick = () => {
+      stopPreview();
+      el("sheet").close();
       run(async () => toSamples(await (await fetch(ex.file)).blob()), ex.reference);
     };
-    return b;
+    return row;
   }));
   el("examples").hidden = !examples.length;
 }
-el("clip").onplay = () => player.pause();
-player.onplay = () => el("clip").pause();
+el("sheet").addEventListener("close", stopPreview);
+el("clip").onplay = stopPreview;
 el("examples").onclick = () => el("sheet").showModal();
 el("close").onclick = () => el("sheet").close();
 el("about").onclick = () => el("about-sheet").showModal();

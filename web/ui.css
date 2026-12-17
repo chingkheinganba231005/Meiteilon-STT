@@ -53,10 +53,13 @@ dialog::backdrop{background:rgba(12,15,24,.36)}
 h2{font-size:1.1rem;letter-spacing:-.025em;margin:0}
 .sheetHeader{display:flex;align-items:center;justify-content:space-between;padding:7px 0}
 #close,#closeAbout{font-weight:600}
-#options button{display:flex;width:100%;justify-content:space-between;color:var(--text);border-top:1px solid var(--line);text-align:left;padding:14px 0;gap:14px;font-size:1rem}
+#options .row{display:flex;align-items:center;gap:10px;border-top:1px solid var(--line);padding:10px 0}
+#options .row .listen{flex:none;width:44px;height:44px;border-radius:50%;background:var(--field);color:var(--blue);display:grid;place-items:center}
+#options .row .listen svg{width:18px;height:18px}
+#options .row .go{flex:1;display:flex;align-items:center;justify-content:space-between;gap:12px;color:var(--text);text-align:left;font-size:1rem;min-height:44px}
 #options .txt{display:flex;flex-direction:column;align-items:flex-start;gap:2px}
 #options small{color:var(--muted);font-size:.85rem}
-#options svg{color:var(--blue);width:22px}
+#options .go .cta{flex:none;color:var(--blue);font-weight:600;font-size:.95rem}
 .small,.credits{color:var(--muted);font-size:.9rem}
 #details p,dialog>p{line-height:1.5;margin:4px 0 14px}
 .confirmButtons{display:flex;gap:12px;margin-top:6px}
