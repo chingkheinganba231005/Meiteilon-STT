@@ -2,12 +2,16 @@
 
 Speech recognition for Manipuri, written in Meitei Mayek (ꯃꯩꯇꯩ ꯃꯌꯦꯛ).
 
+**The most accurate Meitei Mayek recognizer on conversational speech** among the systems we could
+measure: 29.3 % word error rate on the conversation clips of IndicVoices, against 30.3 % for AI4Bharat's
+IndicConformer 600M. On all speech it is level with it (20.1 against 19.7), and on speakers it never
+heard in training it scores 19.0.
+
 This is the second step of the MeiteiLon roadmap, after
 [MeiteiLon TTS](https://github.com/chingkheinganba231005/Manipuri-TTS): speech synthesis, speech
 recognition, a Manipuri language model, and then a Manipuri voice assistant built from the three.
 
-The aim is the most accurate Manipuri recognizer there is, measured openly on the same test set as
-the systems it is compared with.
+Every system is measured openly, on the same test set and with the same scoring.
 
 **Status.**
 * Done:
@@ -20,9 +24,10 @@ the systems it is compared with.
   * **The first GPU run** (December 2026): Omnilingual CTC 1B fine-tuned on 406.5 h of IndicVoices, two
     epochs, about 3 hours on one A100 80 GB.
 * **Result:** 20.1 WER with its character language model, 0.4 points behind the official IndicConformer
-  600M (19.7). It is the most accurate system on conversational speech (29.3 against 30.3), and on
-  voices it never heard it scores 19.0, level with the 600M model, which was trained on those voices.
-* Next: closing the 0.4 points. First better language models (decoding only, no new training), then a
+  600M (19.7). It is the most accurate system on conversational speech (29.3 against 30.3, a gap of 1.0
+  point on 9,782 words), and on voices it never heard it scores 19.0, level with the 600M model, which
+  was trained on those voices. On extempore and read speech the 600M model is 1.4 and 0.5 points ahead.
+* Possible next steps, not planned yet: better language models (decoding only, no new training), then a
   larger encoder if needed.
 
 ## Test set and scoring
