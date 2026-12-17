@@ -95,6 +95,26 @@ function fail(message) {
   setRecButton(false);
 }
 
+// ---- the audio the recognizer heard, kept so it can be played again --------------------------------
+let clipUrl = null;
+function wavBlob(samples, rate = 16000) {
+  const n = samples.length, buf = new ArrayBuffer(44 + 2 * n), v = new DataView(buf);
+  const text = (o, s) => { for (let i = 0; i < s.length; i++) v.setUint8(o + i, s.charCodeAt(i)); };
+  text(0, "RIFF"); v.setUint32(4, 36 + 2 * n, true); text(8, "WAVE"); text(12, "fmt ");
+  v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true);
+  v.setUint32(24, rate, true); v.setUint32(28, 2 * rate, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true);
+  text(36, "data"); v.setUint32(40, 2 * n, true);
+  for (let i = 0; i < n; i++) v.setInt16(44 + 2 * i, Math.max(-1, Math.min(1, samples[i])) * 32767, true);
+  return new Blob([buf], { type: "audio/wav" });
+}
+function keepClip(samples) {
+  const clip = el("clip");
+  clip.pause();
+  if (clipUrl) URL.revokeObjectURL(clipUrl);
+  clipUrl = URL.createObjectURL(wavBlob(samples));
+  clip.src = clipUrl;
+}
+
 // ---- showing a result ---------------------------------------------------------------------------
 function show(res, reference) {
   el("resultPanel").hidden = false;
@@ -115,6 +135,7 @@ async function run(getSamples, reference = null) {
     const samples = await getSamples();
     if (samples.length / 16000 > MAX_SECONDS) throw new Error(`That audio is ${stamp(samples.length / 16000)} long. Please use up to ${stamp(MAX_SECONDS)}.`);
     if (samples.length < 1600) throw new Error("That audio is too short.");
+    keepClip(samples);            // before the samples go to the worker (which takes them over)
     if (!loaded && !(await isCached())) {
       el("confirmSize").textContent = GB(siteMB * 1e6) + " GB";
       if (!(await confirmDownload())) { status(""); lock(false); return; }
@@ -192,6 +213,8 @@ async function loadExamples() {
   }));
   el("examples").hidden = !examples.length;
 }
+el("clip").onplay = () => player.pause();
+player.onplay = () => el("clip").pause();
 el("examples").onclick = () => el("sheet").showModal();
 el("close").onclick = () => el("sheet").close();
 el("about").onclick = () => el("about-sheet").showModal();

@@ -13,6 +13,10 @@ Reads the training run's folder (`best.pt`, `decode/decoder.json` and its langua
   5. Uploads the model repo, then the static Space (the page, pointing at that exact model revision),
      and checks both answer as a browser asks.
 
+--page_only uploads only the page (after a change to web/), keeping the published model:
+
+    HF_WRITE_TOKEN=... python scripts/publish_hf.py --page_only
+
 --dry_run does steps 2 to 4 and puts the page next to the model (out/site/model/) so the folder can be
 served and tried locally; nothing is uploaded and no write token is needed.
 """
@@ -231,9 +235,24 @@ def check_live(api, space: str, model_url: str, wait_minutes: float) -> None:
     print("model files readable from the page, sizes as expected")
 
 
+def update_page(args) -> None:
+    """Upload the current page to the Space, keeping the model revision and size it already uses."""
+    token = os.environ.get("HF_WRITE_TOKEN")
+    check_token(token, [args.space])
+    from huggingface_hub import HfApi, hf_hub_download
+    api = HfApi(token=token)
+    live = json.loads(Path(hf_hub_download(args.space, "site.json", repo_type="space", token=token)).read_text())
+    readme = Path(hf_hub_download(args.space, "README.md", repo_type="space", token=token))
+    site = assemble(Path(args.out), live["model"], live["model_mb"])
+    shutil.copy2(readme, site / "README.md")
+    publish_space(api, site, args.space)
+    check_live(api, args.space, live["model"], args.wait_minutes)
+    print(f"\nDone: https://huggingface.co/spaces/{args.space}")
+
+
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--run", required=True, help="the training run folder (best.pt, decode/decoder.json)")
+    ap.add_argument("--run", help="the training run folder (best.pt, decode/decoder.json)")
     ap.add_argument("--model_repo", default="Chingkheinganba/meiteilon-stt")
     ap.add_argument("--space", default="Chingkheinganba/meiteilon-stt")
     ap.add_argument("--out", default="hf_build")
@@ -242,7 +261,14 @@ def main() -> None:
     ap.add_argument("--force", action="store_true", help=f"publish even if int8 costs more than {MAX_COST} WER points")
     ap.add_argument("--wait_minutes", type=float, default=10)
     ap.add_argument("--dry_run", action="store_true", help="build and check, upload nothing")
+    ap.add_argument("--page_only", action="store_true",
+                    help="update only the demo page; the model it points to stays as published (--run not needed)")
     args = ap.parse_args()
+    if args.page_only:
+        update_page(args)
+        return
+    if not args.run:
+        ap.error("--run is required")
 
     token = os.environ.get("HF_WRITE_TOKEN")
     if not args.dry_run:
