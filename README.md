@@ -16,7 +16,8 @@ the systems it is compared with.
   * The training recipe and its language-model decoder are written, and every step of the notebook has
     run on a CPU (see "CPU trial" below).
 * Next: one GPU training run with
-  [`notebooks/MeiteiLon_STT_Colab.ipynb`](notebooks/MeiteiLon_STT_Colab.ipynb) (Run all on an A100).
+  [`notebooks/MeiteiLon_STT_Colab.ipynb`](notebooks/MeiteiLon_STT_Colab.ipynb) (Run all). It sizes the
+  run to the GPU: the 1B model on an A100 (best), the 300M model on an L4.
 
 ## Test set and scoring
 
@@ -92,7 +93,10 @@ Other corpora were checked and set aside:
 3. **Fine-tuning** on the 432 h of IndicVoices:
    * Speed perturbation (0.9x, 1.0x, 1.1x), gain changes, and SpecAugment-style time masking.
    * A tri-stage learning rate. The head trains alone for the first 300 steps.
-   * bf16 on an A100.
+   * bf16. On an A100 the 1B model, with up to 320 s of audio per batch. The 1B model does not fit a
+     24 GB L4 (its weights, gradients and AdamW states alone take about 16 GB), so there the notebook
+     trains the 300M model. Memory measured per training step: about 0.15 GB (1B) and 0.08 GB (300M)
+     per second of audio in the batch, so the notebook sets the batch size from the GPU's memory.
    * The best checkpoint is chosen on dev clips held out of the training split (0.3 %, chosen by a hash
      of the clip id).
 4. **Language model**, chosen on dev, never on the test set:
