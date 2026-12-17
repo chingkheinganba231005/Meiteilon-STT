@@ -48,7 +48,7 @@
  <div id="heard"><span>Listen again: the audio the recognizer heard</span><audio id="clip" controls preload="auto" playsinline></audio></div>
  <div id="reference" hidden><span>Reference transcript</span><p lang="mni-Mtei" id="referenceText"></p></div>
 </section>
-<p class="foot">The first time, your browser downloads the recognizer once (about <span id="modelSize">1.1 GB</span>) and keeps it for next time. Nothing you say is uploaded.</p>
+<p class="foot">The recognizer (about <span id="modelSize">1 GB</span>) downloads by itself when the page opens, the first time only: your browser keeps it for next time. Nothing you say is uploaded.</p>
 </main>
 <dialog id="sheet" aria-labelledby="sheetTitle">
  <div class="sheetHeader"><h2 id="sheetTitle">Examples</h2><button id="close">Done</button></div>
@@ -63,11 +63,6 @@
   <p>Everything runs on this device with ONNX Runtime Web: your audio is never sent anywhere. The browser version uses an int8 copy of the model, which can differ slightly from the published scores. Use a computer with at least 8 GB of memory; phones usually cannot load it. Recordings and files up to 3 minutes are accepted.</p>
   <p class="credits">Trained on <a href="https://huggingface.co/datasets/ai4bharat/IndicVoices" target="_blank" rel="noopener">AI4Bharat IndicVoices</a> (<a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>). Based on Meta’s Omnilingual ASR (Apache 2.0). Runs on ONNX Runtime Web. Noto Sans Meetei Mayek, SIL Open Font License. <a href="https://github.com/chingkheinganba231005/Meiteilon-STT" target="_blank" rel="noopener">View the project</a></p>
  </div>
-</dialog>
-<dialog id="confirm" aria-labelledby="confirmTitle">
- <div class="sheetHeader"><h2 id="confirmTitle">Download the recognizer?</h2></div>
- <p>It is about <span id="confirmSize">1.1 GB</span> and is downloaded once. Your browser keeps it, so the next visit starts at once. Your audio stays on this device.</p>
- <div class="confirmButtons"><button id="no">Not now</button><button id="yes" class="primary">Download</button></div>
 </dialog>
 <audio id="player" preload="auto" playsinline></audio>
 <div id="toast" hidden role="status"></div>

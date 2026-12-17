@@ -1,10 +1,9 @@
-import { toSamples, Recorder, MAX_SECONDS } from "./audio.js";
+import { toSamples, Recorder, MAX_SECONDS, isApple } from "./audio.js";
 
 const el = id => document.getElementById(id);
-const worker = new Worker("worker.js", { type: "module" });
 const MB = n => Math.round(n / 1e6);
 const GB = n => (n / 1e9).toFixed(1);
-let rec = null, busy = false, jobId = 0, toastTimer, examples = [], loaded = false, cachedKnown = null;
+let rec = null, busy = false, jobId = 0, toastTimer, examples = [], loaded = false;
 const waiting = new Map();
 
 function status(text = "", error = false) {
@@ -32,9 +31,38 @@ function lock(on) {
 }
 
 // ---- the worker ---------------------------------------------------------------------------------
-worker.onmessage = ({ data }) => {
-  if (data.type === "cached") { cachedKnown = data.cached; waiting.get("cached")?.(data.cached); return; }
-  if (data.type === "ready") { loaded = true; return; }
+// The recognizer starts downloading (or loading from the browser's cache) as soon as the page opens.
+// Several threads are faster, but need cross-origin isolation, and iPhones and iPads fail with them on a
+// model this large, so those get one. If anything fails with several threads, the page starts again
+// with one.
+let worker = null, threads = 1;
+const wantThreads = () => (isApple() || !self.crossOriginIsolated) ? 1 : Math.min(4, navigator.hardwareConcurrency || 1);
+
+function dropJobs(message) {           // jobs the old worker will never answer
+  for (const [id, job] of waiting) if (typeof id === "number") { waiting.delete(id); job.reject(Object.assign(Error(message), { worker: true })); }
+}
+
+function startWorker(n) {
+  worker?.terminate();
+  dropJobs("the recognizer was restarted");
+  threads = n;
+  loaded = false;
+  worker = new Worker("worker.js", { type: "module" });
+  worker.onmessage = onWorker;
+  worker.onerror = e => {
+    e.preventDefault?.();
+    if (threads > 1) startWorker(1);
+    else { dropJobs("it could not start"); fail("The recognizer could not start in this browser. Try a recent Chrome, Edge, Firefox or Safari."); }
+  };
+  worker.postMessage({ type: "load", threads });
+}
+
+function onWorker({ data }) {
+  if (data.type === "ready") {
+    if (!loaded && !busy) { bar(null); status("The recognizer is ready."); }
+    loaded = true;
+    return;
+  }
   if (data.type === "progress") {
     if (data.phase === "download") {
       bar(data.loaded / data.total);
@@ -54,31 +82,14 @@ worker.onmessage = ({ data }) => {
   const job = data.id != null ? waiting.get(data.id) : null;
   if (data.type === "result" && job) { waiting.delete(data.id); job.resolve(data); }
   else if (data.type === "error") {
-    if (job) { waiting.delete(data.id); job.reject(Object.assign(Error(data.message), { cancelled: data.cancelled })); }
-    else { fail(data.message); }
+    if (job) { waiting.delete(data.id); job.reject(Object.assign(Error(data.message), { cancelled: data.cancelled, worker: true })); }
+    else if (threads > 1) startWorker(1);                  // the load failed with several threads: try one
+    else if (!busy) fail(explain(data.message));
   }
-};
-worker.onerror = () => fail("The recognizer could not start in this browser. Try a recent Chrome, Edge or Firefox on a computer.");
-
-function isCached() {
-  if (cachedKnown !== null) return Promise.resolve(cachedKnown);
-  return new Promise(resolve => {
-    waiting.set("cached", resolve);
-    worker.postMessage({ type: "cached" });
-    setTimeout(() => resolve(false), 3000);
-  });
 }
 
-function confirmDownload() {
-  return new Promise(resolve => {
-    const d = el("confirm");
-    const done = v => { d.close(); resolve(v); };
-    el("yes").onclick = () => done(true);
-    el("no").onclick = () => done(false);
-    d.oncancel = () => resolve(false);
-    d.showModal();
-  });
-}
+const explain = m => `Something went wrong in the recognizer (${m}). Reload the page to try again`
+  + (isApple() ? "; close other tabs first, since it needs a lot of memory." : ".");
 
 function transcribe(samples) {
   return new Promise((resolve, reject) => {
@@ -136,17 +147,21 @@ async function run(getSamples, reference = null) {
     if (samples.length / 16000 > MAX_SECONDS) throw new Error(`That audio is ${stamp(samples.length / 16000)} long. Please use up to ${stamp(MAX_SECONDS)}.`);
     if (samples.length < 1600) throw new Error("That audio is too short.");
     keepClip(samples);            // before the samples go to the worker (which takes them over)
-    if (!loaded && !(await isCached())) {
-      el("confirmSize").textContent = GB(siteMB * 1e6) + " GB";
-      if (!(await confirmDownload())) { status(""); lock(false); return; }
+    if (!loaded) status("Waiting for the recognizer to finish loading…");
+    const copy = samples.slice(), used = threads;
+    let res;
+    try { res = await transcribe(samples); }
+    catch (e) {
+      if (e.cancelled || used === 1) throw e;
+      if (threads > 1) startWorker(1);                       // failed with several threads: once more with one
+      res = await transcribe(copy);
     }
-    const res = await transcribe(samples);
     bar(null);
     status("");
     show(res, reference);
   } catch (e) {
     if (e.cancelled) status("");
-    else fail(e.message || String(e));
+    else fail(e.worker ? explain(e.message) : e.message || String(e));
   } finally {
     bar(null);
     lock(false);
@@ -247,7 +262,7 @@ el("examples").onclick = () => el("sheet").showModal();
 el("close").onclick = () => el("sheet").close();
 el("about").onclick = () => el("about-sheet").showModal();
 el("closeAbout").onclick = () => el("about-sheet").close();
-for (const d of document.querySelectorAll("dialog")) d.addEventListener("click", e => { if (e.target === d && d.id !== "confirm") d.close(); });
+for (const d of document.querySelectorAll("dialog")) d.addEventListener("click", e => { if (e.target === d) d.close(); });
 el("copy").onclick = async () => {
   try { await navigator.clipboard.writeText(el("result").textContent); toast("Copied"); }
   catch { toast("Select the text and copy it"); }
@@ -258,6 +273,6 @@ fetch("site.json", { cache: "no-cache" }).then(r => r.json()).then(s => {
   siteMB = s.model_mb || siteMB;
   el("modelSize").textContent = siteMB >= 1000 ? GB(siteMB * 1e6) + " GB" : siteMB + " MB";
 }).catch(() => {});
-worker.postMessage({ type: "cached" });
+startWorker(wantThreads());
 loadExamples();
 if (!navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === "undefined") el("rec").hidden = true;

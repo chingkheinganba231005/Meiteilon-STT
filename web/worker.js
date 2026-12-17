@@ -2,7 +2,7 @@
 // Cache Storage), starts ONNX Runtime Web on the CPU (WebAssembly), turns 16 kHz audio into
 // log-probabilities with the int8 model, then decodes them (beam search with the language model).
 //
-// messages in:  {type: "load"}, {type: "cached"}, {type: "transcribe", id, samples}, {type: "cancel", id}
+// messages in:  {type: "load", threads}, {type: "cached"}, {type: "transcribe", id, samples}, {type: "cancel", id}
 // messages out: {type: "progress", phase, ...}, {type: "ready"}, {type: "result", id, text, ...},
 //               {type: "error", id?, message}, {type: "cached", cached}
 
@@ -13,7 +13,7 @@ import { normalize, chunkBounds } from "./signal.js";
 const CACHE = "meiteilon-stt-model-v1";
 const RATE = 16000, V = TOKENS.length;
 
-let site, meta, session, ort, decoder, loading, tail = Promise.resolve();
+let site, meta, session, ort, decoder, loading, tail = Promise.resolve(), threads = 1;
 const cancelled = new Set();
 const post = (msg, transfer) => self.postMessage(msg, transfer || []);
 
@@ -92,7 +92,8 @@ async function load() {
   for (const name of names) files[name] = await fileBytes(name, n => { done[name] = n; progress(); });
   post({ type: "progress", phase: "init" });
   ort = await import(s.ort);
-  ort.env.wasm.numThreads = self.crossOriginIsolated ? Math.min(4, navigator.hardwareConcurrency || 1) : 1;
+  // The page chooses: several threads need cross-origin isolation, and iPhones and iPads fail with them.
+  ort.env.wasm.numThreads = self.crossOriginIsolated ? Math.max(1, threads) : 1;
   let model = files["model.int8.onnx"];
   session = await ort.InferenceSession.create(model, { executionProviders: ["wasm"], graphOptimizationLevel: "all" });
   model = null; files["model.int8.onnx"] = null;
@@ -134,6 +135,7 @@ async function transcribe({ id, samples }) {
 }
 
 self.onmessage = ({ data }) => {
+  if (data.threads && !loading) threads = data.threads;
   if (data.type === "cancel") { cancelled.add(data.id); return; }
   if (data.type === "cached") { allCached().then(cached => post({ type: "cached", cached })); return; }
   if (data.type === "load") {
