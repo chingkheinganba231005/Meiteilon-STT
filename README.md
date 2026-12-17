@@ -12,7 +12,7 @@ the systems it is compared with.
 **Status.**
 * Done:
   * The test set and the scoring.
-  * Two open baselines are measured, or being measured.
+  * Two open baselines are measured.
   * The training recipe and its language-model decoder are written, and every step of the notebook has
     run on a CPU (see "CPU trial" below).
 * Next: one GPU training run with
@@ -46,8 +46,13 @@ Word and character error rates in %, greedy decoding, on the 2,725 test clips:
 | system | WER | CER | CER-nospace | conversation WER | extempore WER | read WER |
 |---|---|---|---|---|---|---|
 | AI4Bharat IndicConformer, Manipuri (2024, hybrid CTC/RNNT large, ONNX export, CTC head) | 26.6 | 7.7 | 8.0 | 40.3 | 20.6 | 22.3 |
-| AI4Bharat IndicConformer 600M multilingual, Manipuri head (int8 sherpa-onnx export) | running | | | | | |
+| AI4Bharat IndicConformer 600M multilingual, Manipuri head (third-party int8 sherpa-onnx export) | 29.3 | 11.4 | 11.9 | 52.6 | 19.3 | 17.3 |
 | **MeiteiLon STT** | GPU run next | | | | | |
+
+The 600M export is the better of the two on extempore and read speech. It fails on conversation:
+those clips are short (median 2.3 s, against 7 to 8 s elsewhere), and the errors are mostly dropped
+characters. That points to the export, not to the model, whose published score is far better (below).
+So the bar to beat is the published 600M figure.
 
 **Published numbers for the same split**, from their authors, not reproduced here, and their scoring
 may differ from ours:
