@@ -1,0 +1,259 @@
+{
+ "run": "omni1b_r1",
+ "base": "1b",
+ "dev": [
+  {
+   "step": 1000,
+   "dev_wer": 0.3560606060606061,
+   "dev_cer": 0.09579828152413514,
+   "best": true
+  },
+  {
+   "step": 2000,
+   "dev_wer": 0.31884635832004254,
+   "dev_cer": 0.08585631382428359,
+   "best": true
+  },
+  {
+   "step": 3000,
+   "dev_wer": 0.2930622009569378,
+   "dev_cer": 0.07917585136533357,
+   "best": true
+  },
+  {
+   "step": 4000,
+   "dev_wer": 0.27485380116959063,
+   "dev_cer": 0.07353007332763507,
+   "best": true
+  },
+  {
+   "step": 5000,
+   "dev_wer": 0.2789739500265816,
+   "dev_cer": 0.07548697647217599,
+   "best": false
+  },
+  {
+   "step": 6000,
+   "dev_wer": 0.2578415736310473,
+   "dev_cer": 0.06966125331773809,
+   "best": true
+  },
+  {
+   "step": 7000,
+   "dev_wer": 0.2513290802764487,
+   "dev_cer": 0.06817670610463808,
+   "best": true
+  },
+  {
+   "step": 8000,
+   "dev_wer": 0.24335459861775652,
+   "dev_cer": 0.06552251563273202,
+   "best": true
+  },
+  {
+   "step": 9000,
+   "dev_wer": 0.23790536948431684,
+   "dev_cer": 0.06390300958207747,
+   "best": true
+  },
+  {
+   "step": 10000,
+   "dev_wer": 0.23923444976076555,
+   "dev_cer": 0.06482522830536687,
+   "best": false
+  },
+  {
+   "step": 10790,
+   "dev_wer": 0.23631047315257842,
+   "dev_cer": 0.06376805074452292,
+   "best": true
+  }
+ ],
+ "last_train": [
+  {
+   "step": 10750,
+   "epoch": 1,
+   "loss": 0.48914924131902715,
+   "lr_factor": 0.0512,
+   "audio_s_per_s": 278.5,
+   "s_per_step": 0.96,
+   "eta_h": 0.01,
+   "oom_splits": 0,
+   "ram_gb": 3.1,
+   "gpu_gb": 58.6
+  }
+ ],
+ "decoder": {
+  "lm": "lm_char8.pkl.gz",
+  "alpha": 0.35,
+  "beta": 0.0,
+  "beam": 32,
+  "wer": 0.20082402977139818
+ },
+ "dev_greedy": {
+  "wer": 0.23670919723551304,
+  "cer": 0.06381303702370777
+ },
+ "test": {
+  "iv_valid_greedy": {
+   "strict": {
+    "wer": 0.2342,
+    "cer": 0.0657,
+    "cer_nospace": 0.0678,
+    "n": 2725,
+    "words": 32524
+   },
+   "folded": {
+    "wer": 0.2341,
+    "cer": 0.0657,
+    "cer_nospace": 0.0677,
+    "n": 2725,
+    "words": 32524
+   }
+  },
+  "iv_valid_lm": {
+   "strict": {
+    "wer": 0.2007,
+    "cer": 0.061,
+    "cer_nospace": 0.0632,
+    "n": 2725,
+    "words": 32524
+   },
+   "folded": {
+    "wer": 0.2007,
+    "cer": 0.061,
+    "cer_nospace": 0.0632,
+    "n": 2725,
+    "words": 32524
+   }
+  },
+  "rasa_test_greedy": {
+   "strict": {
+    "wer": 0.1899,
+    "cer": 0.0383,
+    "cer_nospace": 0.0382,
+    "n": 2611,
+    "words": 28643
+   },
+   "folded": {
+    "wer": 0.1819,
+    "cer": 0.0365,
+    "cer_nospace": 0.0361,
+    "n": 2611,
+    "words": 28643
+   }
+  },
+  "rasa_test_lm": {
+   "strict": {
+    "wer": 0.1786,
+    "cer": 0.0372,
+    "cer_nospace": 0.0376,
+    "n": 2611,
+    "words": 28643
+   },
+   "folded": {
+    "wer": 0.1704,
+    "cer": 0.0354,
+    "cer_nospace": 0.0355,
+    "n": 2611,
+    "words": 28643
+   }
+  }
+ },
+ "by_group_wer": {
+  "iv_valid_greedy": {
+   "speakers": {
+    "seen": 0.2383,
+    "unseen": 0.222
+   },
+   "scenario": {
+    "Conversation": 0.3437,
+    "Extempore": 0.1873,
+    "Read": 0.1843
+   },
+   "speakers_scenario": {
+    "seen Conversation": 0.3391,
+    "seen Extempore": 0.1861,
+    "seen Read": 0.194,
+    "unseen Conversation": 0.369,
+    "unseen Extempore": 0.1902,
+    "unseen Read": 0.16
+   },
+   "gender": {
+    "Female": 0.2061,
+    "Male": 0.2607,
+    "Other": 0.228
+   }
+  },
+  "iv_valid_lm": {
+   "speakers": {
+    "seen": 0.2042,
+    "unseen": 0.1904
+   },
+   "scenario": {
+    "Conversation": 0.2931,
+    "Extempore": 0.1616,
+    "Read": 0.1516
+   },
+   "speakers_scenario": {
+    "seen Conversation": 0.2881,
+    "seen Extempore": 0.1612,
+    "seen Read": 0.1602,
+    "unseen Conversation": 0.3201,
+    "unseen Extempore": 0.1628,
+    "unseen Read": 0.13
+   },
+   "gender": {
+    "Female": 0.1769,
+    "Male": 0.223,
+    "Other": 0.2032
+   }
+  },
+  "rasa_test_greedy": {
+   "style": {
+    "ALEXA": 0.2094,
+    "ANGER": 0.1048,
+    "BB": 0.2628,
+    "BOOK": 0.199,
+    "CONV": 0.1286,
+    "DIGI": 0.2601,
+    "DISGUST": 0.0978,
+    "FEAR": 0.1405,
+    "HAPPY": 0.1416,
+    "NEWS": 0.2212,
+    "PROPER NOUN": 0.5929,
+    "SAD": 0.091,
+    "SURPRISE": 0.1549,
+    "UMANG": 0.1384,
+    "WIKI": 0.1923
+   },
+   "gender": {
+    "Female": 0.1855,
+    "Male": 0.1942
+   }
+  },
+  "rasa_test_lm": {
+   "style": {
+    "ALEXA": 0.1949,
+    "ANGER": 0.0965,
+    "BB": 0.2532,
+    "BOOK": 0.1825,
+    "CONV": 0.1238,
+    "DIGI": 0.2601,
+    "DISGUST": 0.0894,
+    "FEAR": 0.1336,
+    "HAPPY": 0.1253,
+    "NEWS": 0.2068,
+    "PROPER NOUN": 0.5771,
+    "SAD": 0.0855,
+    "SURPRISE": 0.1444,
+    "UMANG": 0.1384,
+    "WIKI": 0.1788
+   },
+   "gender": {
+    "Female": 0.1756,
+    "Male": 0.1815
+   }
+  }
+ }
+}

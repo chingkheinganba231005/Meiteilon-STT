@@ -17,9 +17,13 @@ the systems it is compared with.
   * Three open baselines are measured. The strongest, AI4Bharat's IndicConformer 600M, scores 19.7 WER.
   * The training recipe and its language-model decoder are written, and every step of the notebook has
     run on a CPU (see "CPU trial" below).
-* Next: one GPU training run with
-  [`notebooks/MeiteiLon_STT_Colab.ipynb`](notebooks/MeiteiLon_STT_Colab.ipynb) (Run all). It sizes the
-  run to the GPU: the 1B model on an A100 (best), the 300M model on an L4.
+  * **The first GPU run** (December 2026): Omnilingual CTC 1B fine-tuned on 406.5 h of IndicVoices, two
+    epochs, about 3 hours on one A100 80 GB.
+* **Result:** 20.1 WER with its character language model, 0.4 points behind the official IndicConformer
+  600M (19.7). It is the most accurate system on conversational speech (29.3 against 30.3), and on
+  voices it never heard it scores 19.0, level with the 600M model, which was trained on those voices.
+* Next: closing the 0.4 points. First better language models (decoding only, no new training), then a
+  larger encoder if needed.
 
 ## Test set and scoring
 
@@ -53,13 +57,20 @@ Word and character error rates in %, greedy decoding, on the 2,725 test clips:
 |---|---|---|---|---|---|---|
 | AI4Bharat IndicConformer, Manipuri (2024, hybrid CTC/RNNT large, ONNX export, CTC head) | 26.6 | 7.7 | 8.0 | 40.3 | 20.6 | 22.3 |
 | AI4Bharat IndicConformer 600M multilingual, Manipuri head (third-party int8 sherpa-onnx export) | 29.3 | 11.4 | 11.9 | 52.6 | 19.3 | 17.3 |
-| AI4Bharat IndicConformer 600M multilingual, official release, CTC decoder | 20.0 | **5.8** | **6.1** | **30.3** | 15.5 | 15.0 |
+| AI4Bharat IndicConformer 600M multilingual, official release, CTC decoder | 20.0 | **5.8** | **6.1** | 30.3 | 15.5 | 15.0 |
 | AI4Bharat IndicConformer 600M multilingual, official release, RNN-T decoder | **19.7** | 6.2 | 6.4 | 31.0 | **14.8** | **14.7** |
-| **MeiteiLon STT** | GPU run next | | | | | |
+| **MeiteiLon STT** (Omnilingual CTC 1B, fine-tuned), greedy | 23.4 | 6.6 | 6.8 | 34.4 | 18.7 | 18.4 |
+| **MeiteiLon STT**, with its character 8-gram language model | 20.1 | 6.1 | 6.3 | **29.3** | 16.2 | 15.2 |
 
 * The official 600M release (`baselines/indicconformer600m_official.py`, run as the authors' own code
   runs it) is the strongest: 19.7 WER with its RNN-T decoder, close to its published 18.7. **This is the
   bar to beat.**
+* MeiteiLon STT with its language model is 0.4 points of WER behind it, and 0.1 behind its CTC decoder.
+  Its CER (6.1) lies between the two (5.8 and 6.2). It is the most accurate system on conversation, the
+  hardest scenario. Against the RNN-T decoder it is 1.4 points behind on extempore speech and 0.5 on
+  read speech.
+* The language model does much of the work: greedy decoding alone gives 23.4. The IndicConformer numbers
+  use no language model.
 * The third-party int8 export of the same model loses 9 points, nearly all on conversation (52.6
   against 30.3). Conversation clips are short (median 2.3 s, against 7 to 8 s elsewhere), and the
   export's errors there are mostly dropped characters.
@@ -94,13 +105,18 @@ WER in %, seen / unseen speakers:
 | system | conversation | extempore | read | all |
 |---|---|---|---|---|
 | AI4Bharat IndicConformer, Manipuri | 40.3 / 40.1 | 20.3 / 21.1 | 23.3 / 20.0 | 27.2 / 24.6 |
+| AI4Bharat IndicConformer 600M, official, CTC | 29.7 / 33.9 | 15.4 / 15.8 | 15.4 / 14.0 | 20.2 / 19.1 |
 | AI4Bharat IndicConformer 600M, official, RNN-T | 30.8 / 32.2 | 14.7 / 15.1 | 14.8 / 14.2 | 20.2 / 18.2 |
-| **MeiteiLon STT** | GPU run next | | | |
+| **MeiteiLon STT**, greedy | 33.9 / 36.9 | 18.6 / 19.0 | 19.4 / 16.0 | 23.8 / 22.2 |
+| **MeiteiLon STT**, character LM | 28.8 / 32.0 | 16.1 / 16.3 | 16.0 / 13.0 | 20.4 / 19.0 |
 
 * The other systems were trained on IndicVoices, so to them all 293 speakers are familiar. Their two
   numbers show only how hard the two groups are: about equally hard, within 1.4 points in conversation
   and in extempore speech. (The read group is small: 30 clips, 400 words.)
-* For MeiteiLon STT the gap between the two numbers is the cost of a voice it never heard.
+* For MeiteiLon STT the gap between the two numbers is the cost of a voice it never heard, and it is
+  small: 16.3 against 16.1 in extempore speech, 32.0 against 28.8 in conversation (203 clips). On the
+  60 unseen speakers it scores 19.0, level with the 600M model (19.1 CTC, 18.2 RNN-T), which was trained
+  on these people's voices.
 
 **2. Rasa's Manipuri test split** (AI4Bharat, `meiteilon_stt/data/rasa.py`):
 * 2,611 clips, 5.14 h. A woman and a man, both professional voice artists, recorded in a studio.
@@ -112,10 +128,11 @@ WER and CER in %, greedy decoding:
 
 | system | WER | CER | emotions WER | names WER | other styles WER |
 |---|---|---|---|---|---|
-| AI4Bharat IndicConformer, Manipuri | 21.6 | 6.8 | 13.0 | **58.1** | 22.2 |
+| AI4Bharat IndicConformer, Manipuri | 21.6 | 6.8 | 13.0 | 58.1 | 22.2 |
 | AI4Bharat IndicConformer 600M, official, CTC | 16.5 | **3.5** | 9.9 | 65.7 | **15.4** |
 | AI4Bharat IndicConformer 600M, official, RNN-T | **16.4** | 3.9 | **9.8** | 65.3 | **15.4** |
-| **MeiteiLon STT** | GPU run next | | | | |
+| **MeiteiLon STT**, greedy | 19.0 | 3.8 | 12.4 | 59.3 | 18.6 |
+| **MeiteiLon STT**, character LM | 17.9 | 3.7 | 11.4 | **57.7** | 17.4 |
 
 * Names are the hard part: 465 clips of train, company, place and person names, most of them not
   Manipuri. Most errors there are near misses of a letter or two, on names that have no fixed Meitei
@@ -124,6 +141,20 @@ WER and CER in %, greedy decoding:
   overall. The older, Manipuri-only model does better on names (58.1 WER) and worse on everything else.
 * The folded score, which merges the two spellings of final I, is 0.9 points lower here (15.6 WER for
   the CTC decoder): the Rasa transcripts use both.
+* MeiteiLon STT is 1.5 points behind the 600M model on Rasa (17.9 against 16.4; folded 17.0 against
+  15.6), but the best of all systems on names (57.7). Rasa is careful studio reading by actors, and
+  MeiteiLon STT has trained only on IndicVoices' natural speech.
+
+### The first GPU run
+
+[`results/meiteilon_stt_omni1b_r1_summary.json`](results/meiteilon_stt_omni1b_r1_summary.json) holds the
+notebook's summary.
+* Omnilingual CTC 1B on one A100 80 GB: 320 s of audio per batch, 5,395 batches per epoch, two epochs
+  (10,790 steps), about 0.96 s per step, so about 2.9 hours of training.
+* Dev WER (650 held-out training clips, greedy) every 1,000 steps: 35.6, 31.9, 29.3, 27.5, 27.9, 25.8,
+  25.1, 24.3, 23.8, 23.9, and 23.6 at the last step, which is the model kept.
+* Decoder, chosen on dev: the character 8-gram with weight 0.35, no insertion bonus, beam 32 (dev WER
+  20.1). The best word 3-gram setting reached 20.9.
 
 ## Training data
 
